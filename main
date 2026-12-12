@@ -1,0 +1,1667 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Рядом — Живая карта друзей</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root {
+      --bg: #0a0e17;
+      --panel: rgba(18, 24, 40, 0.88);
+      --panel-solid: #111827;
+      --surface: rgba(30, 41, 59, 0.75);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.6);
+      --accent-2: #818cf8;
+      --green: #10b981;
+      --green-glow: rgba(16, 185, 129, 0.5);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.45);
+      --rose: #f43f5e;
+      --rose-glow: rgba(244, 63, 94, 0.4);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Живой фон */
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.6;
+      animation: float 18s infinite ease-in-out;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: linear-gradient(135deg, #38bdf8, #1e3c72); animation-delay: 0s; }
+    .orb-2 { bottom: -10%; right: -10%; width: 45vw; height: 45vw; background: linear-gradient(135deg, #818cf8, #4c1d95); animation-delay: -4s; }
+    .orb-3 { top: 20%; right: 10%; width: 30vw; height: 30vw; background: linear-gradient(135deg, #f43f5e, #9d174d); animation-delay: -8s; }
+    .orb-4 { bottom: 15%; left: 15%; width: 35vw; height: 35vw; background: linear-gradient(135deg, #10b981, #064e3b); animation-delay: -12s; }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(20px, -30px) scale(1.05); }
+      66% { transform: translate(-15px, 20px) scale(0.95); }
+    }
+
+    #mapWrap {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: #0d1526;
+    }
+
+    #leafletMap, #fallbackCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #fogCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 450;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    #fogCanvas.hidden {
+      opacity: 0;
+    }
+
+    /* Активный профиль сверху */
+    .profile-header {
+      position: absolute;
+      top: calc(12px + var(--safe-top));
+      left: 10px;
+      right: 10px;
+      z-index: 600;
+      pointer-events: none;
+    }
+
+    .profile-card {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 20px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(56, 189, 248, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .profile-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--rose));
+      transform: scaleX(0);
+      transition: transform 0.3s ease;
+    }
+
+    .profile-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    .profile-card:hover::before { transform: scaleX(1); }
+
+    .avatar-container {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.1);
+      position: relative;
+      transition: all 0.3s ease;
+    }
+
+    .avatar:after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 3px solid var(--panel-solid);
+      box-shadow: 0 0 0 1px rgba(0,0,0,0.3);
+    }
+
+    .profile-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .profile-name-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .profile-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .level-badge {
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(129, 140, 248, 0.2);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      letter-spacing: 0.5px;
+    }
+
+    .profile-status {
+      font-size: 12.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 9px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .stat-value {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .xp-bar-container {
+      position: absolute;
+      bottom: 8px;
+      left: 76px;
+      right: 16px;
+      height: 6px;
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .xp-bar-fill {
+      height: 100%;
+      width: 72%;
+      background: linear-gradient(90deg, var(--accent), #22d3ee);
+      border-radius: inherit;
+      box-shadow: 0 0 10px var(--accent-glow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .xp-bar-fill::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      animation: shimmer 2.5s infinite linear;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Верхние элементы управления */
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mode-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      letter-spacing: 0.4px;
+    }
+
+    .mode-tag.live {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .fog-stat {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .pill-btn:active { transform: scale(0.95); }
+
+    .pill-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+    }
+    .pill-btn.primary:hover {
+      box-shadow: 0 12px 32px rgba(37, 99, 235, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .privacy-switch {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    .priv-opt {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 8px 4px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+
+    .priv-opt.active[data-priv="exact"] {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .priv-opt.active[data-priv="radar"] {
+      background: rgba(129, 140, 248, 0.24);
+      color: #c7d2fe;
+      box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.5);
+    }
+
+    .priv-opt.active[data-priv="ghost"] {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.45);
+    }
+
+    .radar-alert {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(79, 70, 229, 0.92), rgba(14, 165, 233, 0.92));
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 14px;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(79, 70, 229, 0.45);
+      animation: pulseGlow 2s infinite;
+    }
+
+    .radar-alert.show { display: flex; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 6px 28px rgba(56, 189, 248, 0.85); }
+    }
+
+    .side-dock {
+      position: absolute;
+      right: 10px;
+      top: calc(120px + var(--safe-top));
+      bottom: calc(70px + var(--safe-bottom));
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      transition: bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .side-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      max-height: 100%;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .side-group::-webkit-scrollbar { display: none; }
+
+    .tool-btn {
+      width: 56px;
+      min-height: 48px;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 4px 2px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .tool-btn:active { transform: scale(0.94); }
+
+    .tool-btn .ico { font-size: 17px; line-height: 1; }
+    .tool-btn .lbl { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1; }
+
+    .tool-btn.active {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent-glow);
+    }
+    .tool-btn.active .lbl { color: #e0f2fe; }
+
+    .bottom-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 700;
+      background: var(--panel-solid);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.7);
+      padding-bottom: calc(10px + var(--safe-bottom));
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 60vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .bottom-sheet.collapsed {
+      transform: translateY(calc(100% - (52px + var(--safe-bottom))));
+    }
+
+    .sheet-header {
+      padding: 8px 14px 8px;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .sheet-grabber {
+      width: 42px;
+      height: 4px;
+      border-radius: 99px;
+      background: #475569;
+      margin: 0 auto 8px;
+    }
+
+    .sheet-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 32px;
+    }
+
+    .sheet-mini-preview {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .sheet-mini-preview strong {
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .sheet-mini-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sheet-toggle-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      border-radius: 12px;
+      padding: 5px 12px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .sheet-toggle-btn:hover { background: rgba(56, 189, 248, 0.24); }
+
+    .sheet-body {
+      padding: 10px 14px 6px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Ачивки и достижения */
+    .achievements-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+      mask-image: linear-gradient(to right, transparent, black 15%, black 85%, transparent);
+    }
+    .achievements-strip::-webkit-scrollbar { display: none; }
+
+    .ach-chip {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 110px;
+      transition: all 0.2s;
+    }
+    .ach-chip:hover { transform: translateY(-2px); }
+    .ach-chip.locked { opacity: 0.6; filter: grayscale(0.6); }
+    .ach-ico { font-size: 20px; }
+    .ach-info { display: flex; flex-direction: column; gap: 2px; }
+    .ach-title { font-size: 11px; font-weight: 800; line-height: 1.1; }
+    .ach-sub { font-size: 9.5px; color: var(--muted); }
+
+    .friends-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .friends-strip::-webkit-scrollbar { display: none; }
+
+    .friend-chip {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .friend-chip.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+
+    .f-ava {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      background: rgba(15, 23, 42, 0.8);
+      position: relative;
+    }
+
+    .f-dot {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 2px solid var(--panel-solid);
+    }
+
+    .f-info { line-height: 1.2; }
+    .f-name { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .f-dist { font-size: 10.5px; color: var(--accent); font-weight: 600; }
+    .f-sub { font-size: 10.5px; color: var(--muted); }
+
+    .feature-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .fc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .fc-title {
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .beacon-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      transition: all 0.2s;
+    }
+    .beacon-btn:hover { transform: translateY(-1px); }
+    .beacon-btn.lit {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border-color: #fdba74;
+      box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+    }
+
+    .eta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .eta-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 9px;
+      background: rgba(15, 23, 42, 0.8);
+      color: #bae6fd;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .cheer-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cheer-row::-webkit-scrollbar { display: none; }
+
+    .cheer-btn {
+      flex-shrink: 0;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .cheer-btn:hover {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .quick-statuses {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .quick-statuses::-webkit-scrollbar { display: none; }
+
+    .st-btn {
+      flex-shrink: 0;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .st-btn:hover { background: rgba(56, 189, 248, 0.15); }
+
+    .st-btn.honk {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+    }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 130px;
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+    }
+    .chat-box::-webkit-scrollbar { height: 4px; width: 4px; }
+    .chat-box::-webkit-scrollbar-track { background: transparent; }
+    .chat-box::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.3); border-radius: 99px; }
+
+    .msg {
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      user-select: text;
+      animation: msgFadeIn 0.2s ease;
+    }
+
+    @keyframes msgFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.sys {
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(14, 165, 233, 0.35);
+      color: #bae6fd;
+      font-size: 12px;
+    }
+
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 3px;
+    }
+
+    .msg-time { color: var(--muted); font-weight: 500; font-size: 10.5px; }
+
+    .chat-input-row {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+      padding-top: 3px;
+    }
+
+    .chat-input-row input {
+      flex: 1;
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 13px;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .chat-input-row input:focus { border-color: var(--accent); }
+
+    .send-btn {
+      width: 40px;
+      height: 38px;
+      border-radius: 13px;
+      border: none;
+      background: var(--accent);
+      color: #082f49;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .send-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 900;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+      max-height: 85vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-card .sheet-body {
+      overflow-y: auto;
+      padding: 0 0 10px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h3 { margin: 0; font-size: 18px; font-weight: 800; }
+
+    .close-x {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .close-x:hover { background: rgba(244,63,94,0.2); color: var(--rose); }
+
+    /* Ачивки в модалке */
+    .achievements-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .ach-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .ach-card.locked { opacity: 0.5; }
+    .ach-card.locked .ach-ico { filter: grayscale(1); }
+
+    .ach-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(45deg, transparent, rgba(255,255,255,0.05));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .ach-card:hover::before { opacity: 1; }
+
+    .ach-ico { font-size: 24px; margin-bottom: 6px; display: block; }
+    .ach-t { font-size: 13.5px; font-weight: 800; line-height: 1.2; margin-bottom: 4px; }
+    .ach-d { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+    .ach-req { font-size: 10px; color: var(--amber); margin-top: 6px; }
+
+    .progress-track {
+      height: 4px;
+      background: rgba(15,23,42,0.8);
+      border-radius: 99px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(104px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      z-index: 950;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 20px rgba(56,189,248,0.3);
+      display: none;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); display: block; }
+
+    .custom-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -100%);
+    }
+    .pin-bubble {
+      background: rgba(15, 23, 42, 0.96);
+      border: 2px solid #38bdf8;
+      color: #fff;
+      border-radius: 14px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      animation: popIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes popIn {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+    .pin-status {
+      font-size: 10px;
+      background: #0284c7;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 7px;
+      margin-top: 2px;
+      white-space: nowrap;
+      border: 1px solid rgba(56,189,248,0.3);
+    }
+    .leaflet-control-attribution { display: none !important; }
+
+    /* Кнопка ачивок в профиле */
+    .ach-toggle {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: rgba(129, 140, 248, 0.15);
+      border: 1px solid rgba(129, 140, 248, 0.3);
+      color: var(--accent-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .ach-toggle:hover { background: rgba(129, 140, 248, 0.25); transform: scale(1.08); }
+    .ach-toggle::after {
+      content: attr(data-count);
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--rose);
+      color: #fff;
+      font-size: 9px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--panel-solid);
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- Живые орбы на фоне -->
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+  <div class="bg-orb orb-4"></div>
+
+  <div id="mapWrap">
+    <div id="leafletMap"></div>
+    <canvas id="fallbackCanvas" style="display:none;"></canvas>
+    <canvas id="fogCanvas"></canvas>
+  </div>
+
+  <div class="profile-header">
+    <div class="profile-card">
+      <div class="avatar-container">
+        <div class="avatar" id="profileAvatar">😎</div>
+      </div>
+  
+      <div class="profile-info">
+        <div class="profile-name-row">
+          <div class="profile-name">
+            <span id="profileName">Ты (Архитектор)</span>
+            <span class="level-badge" id="profileLevel">Lvl 12</span>
+          </div>
+          <div class="ach-toggle" id="btnProfileAchievements" data-count="3">🏆</div>
+        </div>
+    
+        <div class="profile-status" id="profileStatus">📍 На связи</div>
+    
+        <div class="stats-row">
+          <div class="stat-item">
+            <span class="stat-label">Встречи</span>
+            <span class="stat-value" id="statMeetings">3</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Км</span>
+            <span class="stat-value" id="statKm">12.4</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Ачивки</span>
+            <span class="stat-value" id="statAch">8/15</span>
+          </div>
+        </div>
+    
+        <div class="xp-bar-container">
+          <div class="xp-bar-fill" id="xpBar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="top-row">
+    <div class="brand-pill">
+      <div>
+        <div class="brand-title">Рядом <span class="mode-tag" id="netBadge">DEMO</span></div>
+        <div class="fog-stat">Туман открыт: <b id="fogPct" style="color:#7dd3fc;">14%</b></div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="pill-btn" id="btnAchievements" title="Встречи и ачивки">🏆 <span id="meetCount">3</span></button>
+      <button class="pill-btn primary" id="btnInvite">＋ Друг</button>
+    </div>
+  </div>
+
+  <div class="privacy-switch" id="privacySwitch">
+    <button class="priv-opt active" data-priv="exact">📍 Точная точка</button>
+    <button class="priv-opt" data-priv="radar">📡 Радар ~400м</button>
+    <button class="priv-opt" data-priv="ghost">👻 Невидимка</button>
+  </div>
+
+  <div class="radar-alert" id="radarAlert">
+    <span id="radarAlertText">📡 Макс где-то рядом (~320 м, 4 мин пешком)</span>
+    <button class="pill-btn" style="padding:4px 10px;font-size:11px;" id="btnPingRadar">Помахать 👋</button>
+  </div>
+
+  <div class="achievements-strip" id="achievementsStrip">
+    <!-- Достижения будут сгенерированы JS -->
+  </div>
+
+  <div class="side-dock" id="sideDock">
+    <div class="side-group">
+      <button class="tool-btn active" data-tool="meetup" title="Точка схода">
+        <span class="ico">🎯</span>
+        <span class="lbl">Сход</span>
+      </button>
+      <button class="tool-btn active" data-tool="fog" title="Туман войны">
+        <span class="ico">🌫️</span>
+        <span class="lbl">Туман</span>
+      </button>
+      <button class="tool-btn active" data-tool="tail" title="Хвост / Эстафета">
+        <span class="ico">☄️</span>
+        <span class="lbl">Хвост</span>
+      </button>
+      <button class="tool-btn" data-tool="capsule" title="Капсулы места">
+        <span class="ico">💊</span>
+        <span class="lbl">Капсулы</span>
+      </button>
+      <button class="tool-btn" data-tool="meets" title="Счётчик встреч">
+        <span class="ico">🤝</span>
+        <span class="lbl">Встречи</span>
+      </button>
+    </div>
+
+    <div class="side-group">
+      <button class="tool-btn" id="btnCenterMe" title="Центрировать на мне">
+        <span class="ico">🧭</span>
+        <span class="lbl">Я тут</span>
+      </button>
+      <button class="tool-btn" id="btnSimWalk" title="Симуляция ходьбы">
+        <span class="ico">🚶</span>
+        <span class="lbl">Ходьба</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="bottom-sheet" id="bottomSheet">
+    <div class="sheet-header" id="sheetHeader">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-bar-row">
+        <div class="sheet-mini-preview">
+          <strong id="miniSender">💬 Алина:</strong>
+          <span class="sheet-mini-text" id="miniMsgText">Выхожу к скверу, через 6 минут буду!</span>
+        </div>
+        <button class="sheet-toggle-btn" id="btnToggleSheet">▾ Свернуть</button>
+      </div>
+    </div>
+
+    <div class="sheet-body" id="sheetBody">
+      <div class="friends-strip" id="friendsStrip"></div>
+
+      <div class="feature-card" id="cardMeetup">
+        <div class="fc-head">
+          <div class="fc-title">🎯 Точка схода: <span id="meetupPlaceName" style="color:#7dd3fc;">Кофейня у сквера</span></div>
+          <button class="beacon-btn" id="btnBeacon">🔥 Маяк ожидания</button>
+        </div>
+        <div class="eta-pills" id="etaPills"></div>
+      </div>
+
+      <div class="feature-card" id="cardTail">
+        <div class="fc-head">
+          <div class="fc-title">☄️ Хвост к <span id="tailTargetName" style="color:#fda4af;">Алине</span> • ETA ~<span id="tailEta">6</span> мин</div>
+          <span style="font-size:11.5px;color:var(--muted);" id="tailDist">480 м</span>
+        </div>
+        <div class="cheer-row">
+          <button class="cheer-btn" data-pin="☕ Бери тут раф!">☕ Бери кофе</button>
+          <button class="cheer-btn" data-pin="🚦 Жми, светофор!">🚦 Светофор!</button>
+          <button class="cheer-btn" data-pin="🙌 Уже ждём на месте!">🙌 Ждём!</button>
+        </div>
+      </div>
+
+      <div class="quick-statuses">
+        <button class="st-btn" data-status="🏃 Выхожу">🏃 Выхожу</button>
+        <button class="st-btn" data-status="📍 На месте">📍 На месте</button>
+        <button class="st-btn" data-status="⏳ Жду">⏳ Жду</button>
+        <button class="st-btn honk" id="btnHonk">🔔 Посигналить</button>
+      </div>
+
+      <div class="chat-box" id="chatBox"></div>
+
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" placeholder="Написать в чат или тапни по карте для шага..." />
+        <button class="send-btn" id="btnSend">➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalInvite">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>＋ Пригласить друга в комнату</h3>
+      <button class="close-x" data-close="modalInvite">✕</button>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
+      Отправь ссылку в Telegram — друг откроет Mini App и сразу появится на твоей карте:
+    </p>
+    <input type="text" id="inviteLinkInput" readonly />
+    <div style="display:flex;gap:8px;">
+      <button class="pill-btn primary" style="flex:1;justify-content:center;" id="btnCopyInvite">📋 Скопировать</button>
+      <button class="pill-btn" style="flex:1;justify-content:center;" id="btnShareTg">✈️ В Telegram</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalCapsule">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>💊 Заложить капсулу места</h3>
+      <button class="close-x" data-close="modalCapsule">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      Сообщение привяжется к твоим текущим координатам и откроется у друга только когда он подойдёт ближе <b>35 метров</b>.
+    </p>
+    <textarea id="capsuleText" rows="3" placeholder="Например: Секретный пароль для входа — «АрхиКод»!"></textarea>
+    <button class="pill-btn primary" style="width:100%;justify-content:center;" id="btnSaveCapsule">🔒 Заложить в этой точке</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalAchievements">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>🏆 Достижения</h3>
+      <button class="close-x" data-close="modalAchievements">✕</button>
+    </div>
+    <div class="achievements-grid" id="achievementsGrid">
+      <!-- Ачивки в сетке -->
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalProfileAch">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>🏆 Твои достижения</h3>
+      <button class="close-x" data-close="modalProfileAch">✕</button>
+    </div>
+    <div id="profileAchList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Вставьте databaseURL вашей Firebase Realtime Database для реального онлайна
+  const FIREBASE_CONFIG = {
+    databaseURL: ""
+  };
+
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#0b1120');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#0b1120');
+    } catch (_) {}
+  }
+
+  const params = new URLSearchParams(location.search);
+  const roomId = params.get('room') || (tg?.initDataUnsafe?.start_param) || 'demo-squad';
+  const myId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : ('u_' + Math.random().toString(36).slice(2, 7));
+  const myName = tg?.initDataUnsafe?.user?.first_name || 'Ты (Архитектор)';
+
+  const state = {
+    me: {
+      id: myId,
+      name: myName,
+      avatar: '😎',
+      lat: 55.7642,
+      lng: 37.5926,
+      privacy: 'exact',
+      status: '📍 На связи',
+      beacon: false
+    },
+    friends: [
+      {
+        id: 'f_alina',
+        name: 'Алина',
+        avatar: '🦊',
+        lat: 55.7664,
+        lng: 37.5968,
+        privacy: 'exact',
+        status: '🏃 Иду к скверу',
+        beacon: false,
+        angle: 0.4
+      },
+      {
+        id: 'f_max',
+        name: 'Макс',
+        avatar: '🐺',
+        lat: 55.7621,
+        lng: 37.5892,
+        privacy: 'radar',
+        status: '🎧 Где-то рядом',
+        beacon: false,
+        angle: 2.1
+      }
+    ],
+    selectedFriendId: 'f_alina',
+    fogEnabled: true,
+    meetupEnabled: true,
+    tailEnabled: true,
+    simWalk: false,
+    sheetCollapsed: false,
+    fogTrail: [],
+    capsules: [
+      {
+        id: 'cap_1',
+        author: 'Алина',
+        lat: 55.7651,
+        lng: 37.5944,
+        text: 'Кто первый дойдёт до угла сквера — тому раф за мой счёт!',
+        opened: false
+      }
+    ],
+    pins: [
+      { id: 'p_1', lat: 55.7655, lng: 37.5952, text: '☕ Бери тут раф!' }
+    ],
+    meetings: [
+      { icon: '🔥', title: 'Пересекались в районе 3 раза', desc: 'Последняя встреча: вчера у кофейни на углу' },
+      { icon: '🌙', title: 'Ночной сходняк', desc: 'Встречались после полуночи и прошли 4.2 км' },
+      { icon: '🧭', title: 'Первооткрыватели', desc: 'Открыли вместе более 15% карты района' }
+    ],
+    achievements: [
+      { id: 'ach_walk_100', title: 'Первые 100', desc: 'Пройдите 100 км вместе с друзьями', icon: '👟', type: 'km', req: 100, current: 0, unlocked: true },
+      { id: 'ach_meet_5', title: 'Социализм', desc: 'Встретьтесь вживую 5 раз', icon: '🤝', type: 'meetings', req: 5, current: 3, unlocked: false },
+      { id: 'ach_coffee', title: 'Кофеман', desc: 'Откройте 3 капсулы', icon: '☕', type: 'capsules', req: 3, current: 0, unlocked: false },
+      { id: 'ach_night_owl', title: 'Совуха', desc: 'Встретьтесь после 23:00', icon: '🦉', type: 'time', req: 1, current: 0, unlocked: true },
+      { id: 'ach_explorer', title: 'Исследователь', desc: 'Откройте 25% тумана войны', icon: '🗺️', type: 'fog', req: 25, current: 14, unlocked: false },
+      { id: 'ach_marathon', title: 'Марафонец', desc: 'Пройдите за день 10 км', icon: '🏃', type: 'daily_km', req: 10, current: 0, unlocked: false },
+      { id: 'ach_first_meet', title: 'Первое знакомство', desc: 'Сделайте свою первую встречу', icon: '👋', type: 'first', req: 1, current: 1, unlocked: true },
+      { id: 'ach_beacon', title: 'Светлячок', desc: 'Включите маяк ожидания', icon: '🔥', type: 'beacon', req: 1, current: 0, unlocked: false }
+    ],
+    messages: [
+      { sender: 'Алина', text: 'Выхожу к скверу, через 6 минут буду!', time: '02:14', sys: false },
+      { sender: 'Система', text: '📡 Макс включил режим «Радар ~400м» — точный адрес скрыт.', time: '02:15', sys: true }
+    ]
+  };
+
+  state.fogTrail.push({ lat: state.me.lat, lng: state.me.lng });
+  state.friends.forEach(f => state.fogTrail.push({ lat: f.lat, lng: f.lng }));
+
+  function haversineMeters(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = d => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function formatDist(m) {
+    if (m < 1000) return Math.round(m) + ' м';
+    return (m / 1000).toFixed(1) + ' км';
+  }
+
+  function walkMinutes(m) {
+    return Math.max(1, Math.round(m / 75));
+  }
+
+  function getMeetupPoint() {
+    const pts = [state.me, ...state.friends.filter(f => f.privacy !== 'ghost')];
+    const lat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+    const lng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+    return { lat, lng, name: 'Летняя веранда у сквера' };
+  }
+
+  function showToast(msg, ms = 2600) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function haptic(type = 'light') {
+    try {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
+      else if (navigator.vibrate) navigator.vibrate(25);
+    } catch (_) {}
+  }
+
+  let map = null;
+  let useLeaflet = false;
+  let markers = {};
+  let radarCircles = {};
+  let meetupMarker = null;
+  let tailPolyline = null;
+  let capsuleMarkers = [];
+  let pinMarkers = [];
+
+  const cam = {
+    lat: state.me.lat,
+    lng: state.me.lng,
+    zoom: 15.5
+  };
+
+  function latLngToScreen(lat, lng) {
+    if (useLeaflet && map) {
+      const pt = map.latLngToContainerPoint([lat, lng]);
+      return { x: pt.x, y: pt.y };
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.pow(2, cam.zoom) * 256 / 360;
+    const x = w / 2 + (lng - cam.lng) * scale * Math.cos(cam.lat * Math.PI / 180);
+    const y = h / 2 - (lat - cam.lat) * scale;
+    return { x, y };
+  }
+
+  function screenToLatLng(x, y) {
+    if (useLeaflet && map) {
+      const ll = map.containerPointToLatLng([x, y]);
+      return { lat: ll.lat, lng: ll.lng };
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.pow(2, cam.zoom) * 256 / 360;
+    const lng = cam.lng + (x - w / 2) / (scale * Math.cos(cam.lat * Math.PI / 180));
+    const lat = cam.lat - (y - h / 2) / scale;
+    return { lat, lng };
+  }
+
+  function initMap() {
+    if (window.L) {
+      try {
+        map = L.map('leafletMap', {
+          center: [state.me.lat, state.me.lng],
+          zoom: 15,
+          zoomControl: false,
+          attributionControl: false
+        });
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19,
+          subdomains: 'abcd'
+        }).addTo(map);
+
+        map.on('move zoom', () => renderFog());
+        map.on('click', (e) => {
+          moveMeTo(e.latlng.lat, e.latlng.lng);
+        });
+
+        useLeaflet = true;
+        return;
+      } catch (err) {
+        console.warn('Leaflet fallback:', err);
+      }
+    }
+
+    useLeaflet = false;
+    document.getElementById('leafletMap').style.display = 'none';
+    const fc = document.getElementById('fallbackCanvas');
+    fc.style.display = 'block';
+    fc.addEventListener('click', (e) => {
+      const ll = screenToLatLng(e.clientX, e.clientY);
+      moveMeTo(ll.lat, ll.lng);
+    });
+  }
+
+  function makePinIcon(avatar, name, status, borderColor, isBeacon) {
+    const html = `
+      <div class="custom-pin">
+        <div class="pin-bubble" style="border-color:${borderColor};">
+          <span>${avatar}</span>
+          <span>${name}</span>
+          ${isBeacon ? '<span>🔥</span>' : ''}
+        </div>
+        <div class="pin-status">${status}</div>
+      </div>
+    `;
+    return L.divIcon({
+      html,
+      className: '',
+      iconSize: [0, 0],
+      iconAnchor: [0, 0]
+    });
+  }
+
+  function renderMapEntities() {
+    const mp = getMeetupPoint();
+
+    if (useLeaflet && map) {
+      if (state.me.privacy === 'ghost') {
+        if (markers.me) { map.removeLayer(markers.me); delete markers.me; }
+        if (radarCircles.me) { map.removeLayer(radarCircles.me); delete radarCircles.me; }
+      } else {
+        const icon = makePinIcon(
+          state.me.avatar,
+          'Ты',
+          state.me.privacy === 'radar' ? '📡 Радар ~400м' : state.me.status,
+          state.me.privacy === 'radar' ? '#818cf8' : '#38bdf8',
+          state.me.beacon
+        );
+        if (!markers.me) {
+          markers.me = L.marker([state.me.lat, state.me.lng], { icon }).addTo(map);
+        } else {
+          markers.me.setLatLng([state.me.lat, state.me.lng]);
+          markers.me.setIcon(icon);
+        }
+
+        if (state.me.privacy === 'radar') {
+          if (!radarCircles.me) {
+            radarCircles.me = L.circle([state.me.lat, state.me.lng], {
+              radius: 380, color: '#818cf8', fillColor: '#818cf8', fillOpacity: 0.14, weight: 1.5, dashArray: '6 6'
+            }).addTo(map);
+          } else {
+            radarCircles.me.setLatLng([state.me.lat, state.me.lng]);
+          }
+        } else if (radarCircles.me) {
+          map.removeLayer(radarCircles.me);
+          delete radarCircles.me;
+        }
+      }
+
+      state.friends.forEach((f, idx) => {
+        if (f.privacy === 'ghost') {
+          if (markers[f.id]) { map.removeLayer(markers[f.id]); delete markers[f.id]; }
+          if (radarCircles[f.id]) { map.removeLayer(radarCircles[f.id]); delete radarCircles[f.id]; }
+          return;
+        }
+
+        const showLat = f.privacy === 'radar' ? f.lat + 0.0007 : f.lat;
+        const showLng = f.privacy === 'radar' ? f.lng - 0.0008 : f.lng;
+        const icon = makePinIcon(
+          f.avatar,
+          f.name,
+          f.privacy === 'radar' ? '📡 Где-то рядом' : f.status,
+          idx === 0 ? '#10b981' : '#a78bfa',
+          f.beacon
+        );
+
+        if (!markers[f.id]) {
+          markers[f.id] = L.marker([showLat, showLng], { icon }).addTo(map);
+        } else {
+          markers[f.id].setLatLng([showLat, showLng]);
+          markers[f.id].setIcon(icon);
+        }
+
+        if (f.privacy === 'radar') {
+          if (!radarCircles[f.id]) {
+            radarCircles[f.id] = L.circle([showLat, showLng], {
+              radius: 400, color: '#a78bfa', fillColor: '#a78bfa', fillOpacity: 0.15, weight: 1.5, dashArray: '6 6'
+            }).addTo(map);
+          } else {
+            radarCircles[f.id].setLatLng([showLat, showLng]);
+          }
+        } else if (radarCircles[f.id]) {
+          map.removeLayer(radarCircles[f.id]);
+          delete radarCircles[f.id];
+        }
+      });
+
+      if (state.meetupEnabled) {
+        const mpIcon = makePinIcon('🎯', 'Точка схода', mp.name, '#f59e0b', false);
+        if (!meetupMarker) {
+          meetupMarker = L.marker([mp.lat, mp.lng], { icon: mpIcon }).addTo(map);
+        } else {
+          meetupMarker.setLatLng([mp.lat, mp.lng]);
+          meetupMarker.setIcon(mpIcon);
+        }
+      } else if (meetupMarker) {
+        map.removeLayer(meetupMarker);
+        meetupMarker = null;
+      }
+
+      const target = state.friends.find(f => f.id === state.selectedFriendId) || state.friends[0];
+      if (state.tailEnabled && target && target.privacy !== 'ghost') {
+        const midLat = (state.me.lat + target.lat) / 2 + 0.0006;
+        const midLng = (state.me.lng + target.lng) / 2 - 0.0005;
+        const pts = [[state.me.lat, state.me.lng], [midLat, midLng], [target.lat, target.lng]];
+        if (!tailPolyline) {
+          tailPolyline = L.polyline(pts, { color: '#38bdf8', weight: 4, opacity: 0.85, dashArray: '8 8' }).addTo(map);
+        } else {
+          tailPolyline.setLatLngs(pts);
+        }
+      } else if (tailPolyline) {
+        map.removeLayer(tailPolyline);
+        tailPolyline = null;
+      }
+
+      capsuleMarkers.forEach(m => map.removeLayer(m));
+      capsuleMarkers = [];
+      state.capsules.forEach(cap => {
+        const d = haversineMeters(state.me.lat, state.me.lng, cap.lat, cap.lng);
+        const label = cap.opened ? '🔓 Открыто' : `🔒 ${Math.round(d)} м`;
+        const icon = makePinIcon('💊', cap.author, label, cap.opened ? '#10b981' : '#f43f5e', false);
+        const m = L.marker([cap.lat, cap.lng], { icon }).addTo(map);
+        m.on('click', () => {
+          if (cap.opened || d <= 40) {
+            cap.opened = true;
+            showToast(`💊 Капсула от ${cap.author}: ${cap.text}`, 5000);
+            renderMapEntities();
+          } else {
+            showToast(`🔒 Подойди ближе (осталось ${Math.round(d)} м, нужно < 35 м)
