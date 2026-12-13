@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Рядом — Живая карта друзей</title>
+  <title>Архипелаг — Живая карта друзей</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: rgba(15, 23, 42, 0.92);
-      --panel-solid: #0f172a;
-      --surface: rgba(30, 41, 59, 0.85);
-      --border: rgba(148, 163, 184, 0.18);
+      --bg: #1f2b56;
+      --panel: rgba(18, 27, 58, 0.90);
+      --panel-solid: #151f42;
+      --surface: rgba(31, 43, 86, 0.85);
+      --border: rgba(148, 163, 184, 0.22);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -50,10 +50,10 @@
       position: absolute;
       inset: 0;
       z-index: 1;
-      background: #0d1526;
+      background: #1f2b56;
     }
 
-    #leafletMap, #fallbackCanvas {
+    #glMap, #fallbackCanvas {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -103,7 +103,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 6px 12px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      box-shadow: 0 8px 24px rgba(10, 15, 36, 0.45);
     }
 
     .brand-title {
@@ -155,7 +155,7 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      box-shadow: 0 6px 18px rgba(10, 15, 36, 0.4);
       transition: transform 0.12s, background 0.15s;
     }
 
@@ -177,7 +177,7 @@
       border-radius: 14px;
       padding: 3px;
       gap: 3px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      box-shadow: 0 8px 24px rgba(10, 15, 36, 0.45);
     }
 
     .priv-opt {
@@ -279,7 +279,7 @@
       gap: 2px;
       padding: 4px 2px;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      box-shadow: 0 6px 18px rgba(10, 15, 36, 0.45);
       transition: all 0.14s;
     }
 
@@ -289,7 +289,7 @@
     .tool-btn .lbl { font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1; }
 
     .tool-btn.active {
-      background: rgba(14, 165, 233, 0.25);
+      background: rgba(14, 165, 233, 0.28);
       border-color: var(--accent);
     }
     .tool-btn.active .lbl { color: #e0f2fe; }
@@ -303,7 +303,7 @@
       background: var(--panel-solid);
       border-top: 1px solid var(--border);
       border-radius: 20px 20px 0 0;
-      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 -10px 35px rgba(8, 12, 30, 0.72);
       padding-bottom: calc(8px + var(--safe-bottom));
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       max-height: 54vh;
@@ -405,7 +405,7 @@
 
     .friend-chip.active {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.16);
     }
 
     .f-ava {
@@ -525,7 +525,7 @@
 
     .st-btn {
       flex-shrink: 0;
-      background: rgba(30, 41, 59, 0.95);
+      background: rgba(31, 43, 86, 0.95);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 10px;
@@ -550,8 +550,8 @@
     }
 
     .msg {
-      background: rgba(30, 41, 59, 0.7);
-      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(31, 43, 86, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.14);
       border-radius: 11px;
       padding: 6px 9px;
       font-size: 12px;
@@ -559,8 +559,8 @@
     }
 
     .msg.sys {
-      background: rgba(14, 165, 233, 0.12);
-      border-color: rgba(14, 165, 233, 0.28);
+      background: rgba(14, 165, 233, 0.14);
+      border-color: rgba(14, 165, 233, 0.3);
       color: #bae6fd;
       font-size: 11.5px;
     }
@@ -585,7 +585,7 @@
 
     .chat-input-row input {
       flex: 1;
-      background: #090e1a;
+      background: #101836;
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 8px 12px;
@@ -613,7 +613,7 @@
       position: fixed;
       inset: 0;
       z-index: 900;
-      background: rgba(2, 6, 23, 0.75);
+      background: rgba(10, 15, 36, 0.78);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -626,7 +626,7 @@
     .modal-card {
       width: 100%;
       max-width: 390px;
-      background: #0f172a;
+      background: #151f42;
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 16px;
@@ -654,7 +654,7 @@
 
     .modal-card input, .modal-card textarea {
       width: 100%;
-      background: #090e1a;
+      background: #101836;
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 9px 11px;
@@ -685,7 +685,7 @@
       left: 50%;
       transform: translateX(-50%);
       z-index: 950;
-      background: rgba(15, 23, 42, 0.96);
+      background: rgba(18, 27, 58, 0.96);
       border: 1px solid var(--accent);
       color: #fff;
       padding: 7px 14px;
@@ -701,14 +701,16 @@
     }
     .toast.show { display: block; }
 
+    /* Кастомные маркеры MapLibre */
     .custom-pin {
       display: flex;
       flex-direction: column;
       align-items: center;
-      transform: translate(-50%, -100%);
+      cursor: pointer;
+      transform: translateY(-50%);
     }
     .pin-bubble {
-      background: rgba(15, 23, 42, 0.94);
+      background: rgba(18, 27, 58, 0.95);
       border: 2px solid #38bdf8;
       color: #fff;
       border-radius: 14px;
@@ -716,7 +718,7 @@
       font-size: 11px;
       font-weight: 800;
       white-space: nowrap;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      box-shadow: 0 4px 12px rgba(8, 12, 30, 0.6);
       display: flex;
       align-items: center;
       gap: 4px;
@@ -730,13 +732,21 @@
       margin-top: 2px;
       white-space: nowrap;
     }
-    .leaflet-control-attribution { display: none !important; }
+    .radar-ring {
+      border-radius: 50%;
+      border: 1.5px dashed #818cf8;
+      background: rgba(129, 140, 248, 0.16);
+      pointer-events: none;
+    }
+    .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-attrib {
+      display: none !important;
+    }
   </style>
 </head>
 <body>
 <div id="app">
   <div id="mapWrap">
-    <div id="leafletMap"></div>
+    <div id="glMap"></div>
     <canvas id="fallbackCanvas" style="display:none;"></canvas>
     <canvas id="fogCanvas"></canvas>
   </div>
@@ -745,7 +755,7 @@
     <div class="top-row">
       <div class="brand-pill">
         <div>
-          <div class="brand-title">Рядом <span class="mode-tag" id="netBadge">DEMO</span></div>
+          <div class="brand-title">Архипелаг <span class="mode-tag" id="netBadge">DEMO</span></div>
           <div class="fog-stat">Туман открыт: <b id="fogPct" style="color:#7dd3fc;">14%</b></div>
         </div>
       </div>
@@ -913,8 +923,8 @@
     try {
       tg.ready();
       tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor('#0b1120');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#0b1120');
+      if (tg.setHeaderColor) tg.setHeaderColor('#1f2b56');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#1f2b56');
     } catch (_) {}
   }
 
@@ -1033,24 +1043,172 @@
     } catch (_) {}
   }
 
-  let map = null;
-  let useLeaflet = false;
+  // =========================================================================
+  // MAPLIBRE GL JS + OPENFREEMAP ВЕКТОРНЫЕ ТАЙЛЫ (точные цвета как на скрине)
+  // Фон: #1f2b56 | Леса: #1b524a | Вода: #141d3d | Дороги: тонкая сетка | Подписи: белые с тёмной обводкой
+  // =========================================================================
+  const ARCHIPELAGO_MAP_STYLE = {
+    version: 8,
+    name: "Archipelago Custom Dark Blue",
+    sources: {
+      openmaptiles: {
+        type: "vector",
+        url: "https://tiles.openfreemap.org/planet"
+      }
+    },
+    glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+    layers: [
+      {
+        id: "background",
+        type: "background",
+        paint: {
+          "background-color": "#1f2b56"
+        }
+      },
+      {
+        id: "landcover-wood",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "landcover",
+        filter: ["in", ["get", "class"], ["literal", ["wood", "forest", "grass", "scrub"]]],
+        paint: {
+          "fill-color": "#1b524a",
+          "fill-opacity": 0.92
+        }
+      },
+      {
+        id: "landuse-park",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "landuse",
+        filter: ["in", ["get", "class"], ["literal", ["park", "cemetery", "stadium", "pitch", "playground"]]],
+        paint: {
+          "fill-color": "#1b524a",
+          "fill-opacity": 0.85
+        }
+      },
+      {
+        id: "water",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "water",
+        paint: {
+          "fill-color": "#141d3d"
+        }
+      },
+      {
+        id: "waterway",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "waterway",
+        paint: {
+          "line-color": "#141d3d",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1, 16, 4]
+        }
+      },
+      {
+        id: "building-3d-flat",
+        type: "fill",
+        source: "openmaptiles",
+        "source-layer": "building",
+        minzoom: 13,
+        paint: {
+          "fill-color": "#263466",
+          "fill-outline-color": "rgba(125, 211, 252, 0.14)",
+          "fill-opacity": 0.82
+        }
+      },
+      {
+        id: "roads-minor",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: ["in", ["get", "class"], ["literal", ["minor", "service", "track", "path"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "rgba(148, 179, 255, 0.22)",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 16, 1.4]
+        }
+      },
+      {
+        id: "roads-major",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "transportation",
+        filter: ["in", ["get", "class"], ["literal", ["primary", "secondary", "tertiary", "trunk", "motorway"]]],
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": "rgba(186, 214, 255, 0.34)",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 15, 2.2]
+        }
+      },
+      {
+        id: "admin-boundaries",
+        type: "line",
+        source: "openmaptiles",
+        "source-layer": "boundary",
+        paint: {
+          "line-color": "rgba(129, 140, 248, 0.32)",
+          "line-width": 1,
+          "line-dasharray": [3, 3]
+        }
+      },
+      {
+        id: "road-labels",
+        type: "symbol",
+        source: "openmaptiles",
+        "source-layer": "transportation_name",
+        minzoom: 13,
+        layout: {
+          "symbol-placement": "line",
+          "text-field": ["coalesce", ["get", "name:ru"], ["get", "name"]],
+          "text-font": ["Noto Sans Regular"],
+          "text-size": 10.5
+        },
+        paint: {
+          "text-color": "rgba(241, 245, 249, 0.85)",
+          "text-halo-color": "#141d3d",
+          "text-halo-width": 1.6
+        }
+      },
+      {
+        id: "place-labels",
+        type: "symbol",
+        source: "openmaptiles",
+        "source-layer": "place",
+        layout: {
+          "text-field": ["coalesce", ["get", "name:ru"], ["get", "name"]],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 4, 11, 10, 14, 15, 16],
+          "text-transform": "none"
+        },
+        paint: {
+          "text-color": "#ffffff",
+          "text-halo-color": "#101733",
+          "text-halo-width": 2.2
+        }
+      }
+    ]
+  };
+
+  let glMap = null;
+  let useMapLibre = false;
+  let glMapLoaded = false;
   let markers = {};
-  let radarCircles = {};
+  let radarMarkers = {};
   let meetupMarker = null;
-  let tailPolyline = null;
   let capsuleMarkers = [];
   let pinMarkers = [];
 
   const cam = {
     lat: state.me.lat,
     lng: state.me.lng,
-    zoom: 15.5
+    zoom: 15.0
   };
 
   function latLngToScreen(lat, lng) {
-    if (useLeaflet && map) {
-      const pt = map.latLngToContainerPoint([lat, lng]);
+    if (useMapLibre && glMap) {
+      const pt = glMap.project([lng, lat]);
       return { x: pt.x, y: pt.y };
     }
     const w = window.innerWidth;
@@ -1062,8 +1220,8 @@
   }
 
   function screenToLatLng(x, y) {
-    if (useLeaflet && map) {
-      const ll = map.containerPointToLatLng([x, y]);
+    if (useMapLibre && glMap) {
+      const ll = glMap.unproject([x, y]);
       return { lat: ll.lat, lng: ll.lng };
     }
     const w = window.innerWidth;
@@ -1075,34 +1233,58 @@
   }
 
   function initMap() {
-    if (window.L) {
+    if (window.maplibregl) {
       try {
-        map = L.map('leafletMap', {
-          center: [state.me.lat, state.me.lng],
-          zoom: 15,
-          zoomControl: false,
+        glMap = new maplibregl.Map({
+          container: 'glMap',
+          style: ARCHIPELAGO_MAP_STYLE,
+          center: [state.me.lng, state.me.lat],
+          zoom: 14.6,
           attributionControl: false
         });
 
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-          maxZoom: 19,
-          subdomains: 'abcd'
-        }).addTo(map);
-
-        map.on('move zoom', () => renderFog());
-        map.on('click', (e) => {
-          moveMeTo(e.latlng.lat, e.latlng.lng);
+        glMap.on('load', () => {
+          glMapLoaded = true;
+          glMap.addSource('tail-route', {
+            type: 'geojson',
+            data: { type: 'FeatureCollection', features: [] }
+          });
+          glMap.addLayer({
+            id: 'tail-route-line',
+            type: 'line',
+            source: 'tail-route',
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+            paint: {
+              'line-color': '#38bdf8',
+              'line-width': 4,
+              'line-opacity': 0.88,
+              'line-dasharray': [2, 2]
+            }
+          });
+          renderMapEntities();
         });
 
-        useLeaflet = true;
+        glMap.on('move', () => {
+          updateRadarSizes();
+          renderFog();
+        });
+        glMap.on('zoom', () => {
+          updateRadarSizes();
+          renderFog();
+        });
+        glMap.on('click', (e) => {
+          moveMeTo(e.lngLat.lat, e.lngLat.lng);
+        });
+
+        useMapLibre = true;
         return;
       } catch (err) {
-        console.warn('Leaflet fallback:', err);
+        console.warn('MapLibre fallback:', err);
       }
     }
 
-    useLeaflet = false;
-    document.getElementById('leafletMap').style.display = 'none';
+    useMapLibre = false;
+    document.getElementById('glMap').style.display = 'none';
     const fc = document.getElementById('fallbackCanvas');
     fc.style.display = 'block';
     fc.addEventListener('click', (e) => {
@@ -1111,135 +1293,157 @@
     });
   }
 
-  function makePinIcon(avatar, name, status, borderColor, isBeacon) {
-    const html = `
-      <div class="custom-pin">
-        <div class="pin-bubble" style="border-color:${borderColor};">
-          <span>${avatar}</span>
-          <span>${name}</span>
-          ${isBeacon ? '<span>🔥</span>' : ''}
-        </div>
-        <div class="pin-status">${status}</div>
+  function buildPinElement(avatar, name, status, borderColor, isBeacon) {
+    const el = document.createElement('div');
+    el.className = 'custom-pin';
+    el.innerHTML = `
+      <div class="pin-bubble" style="border-color:${borderColor};">
+        <span>${avatar}</span>
+        <span>${name}</span>
+        ${isBeacon ? '<span>🔥</span>' : ''}
       </div>
+      <div class="pin-status">${status}</div>
     `;
-    return L.divIcon({
-      html,
-      className: '',
-      iconSize: [0, 0],
-      iconAnchor: [0, 0]
+    return el;
+  }
+
+  function metersToPixels(meters, lat) {
+    const zoom = useMapLibre && glMap ? glMap.getZoom() : cam.zoom;
+    const metersPerPx = 156543.03392 * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom);
+    return Math.max(24, (meters / metersPerPx) * 2);
+  }
+
+  function updateRadarSizes() {
+    if (!useMapLibre || !glMap) return;
+    Object.values(radarMarkers).forEach(item => {
+      const px = metersToPixels(item.radius, item.lat);
+      item.el.style.width = px + 'px';
+      item.el.style.height = px + 'px';
     });
   }
 
   function renderMapEntities() {
     const mp = getMeetupPoint();
 
-    if (useLeaflet && map) {
+    if (useMapLibre && glMap) {
+      // 1. Мой маркер
       if (state.me.privacy === 'ghost') {
-        if (markers.me) { map.removeLayer(markers.me); delete markers.me; }
-        if (radarCircles.me) { map.removeLayer(radarCircles.me); delete radarCircles.me; }
+        if (markers.me) { markers.me.remove(); delete markers.me; }
+        if (radarMarkers.me) { radarMarkers.me.marker.remove(); delete radarMarkers.me; }
       } else {
-        const icon = makePinIcon(
+        const el = buildPinElement(
           state.me.avatar,
           'Ты',
           state.me.privacy === 'radar' ? '📡 Радар ~400м' : state.me.status,
           state.me.privacy === 'radar' ? '#818cf8' : '#38bdf8',
           state.me.beacon
         );
-        if (!markers.me) {
-          markers.me = L.marker([state.me.lat, state.me.lng], { icon }).addTo(map);
-        } else {
-          markers.me.setLatLng([state.me.lat, state.me.lng]);
-          markers.me.setIcon(icon);
-        }
+        if (markers.me) markers.me.remove();
+        markers.me = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([state.me.lng, state.me.lat])
+          .addTo(glMap);
 
         if (state.me.privacy === 'radar') {
-          if (!radarCircles.me) {
-            radarCircles.me = L.circle([state.me.lat, state.me.lng], {
-              radius: 380, color: '#818cf8', fillColor: '#818cf8', fillOpacity: 0.14, weight: 1.5, dashArray: '6 6'
-            }).addTo(map);
+          if (!radarMarkers.me) {
+            const rEl = document.createElement('div');
+            rEl.className = 'radar-ring';
+            const m = new maplibregl.Marker({ element: rEl, anchor: 'center' })
+              .setLngLat([state.me.lng, state.me.lat])
+              .addTo(glMap);
+            radarMarkers.me = { marker: m, el: rEl, radius: 380, lat: state.me.lat };
           } else {
-            radarCircles.me.setLatLng([state.me.lat, state.me.lng]);
+            radarMarkers.me.lat = state.me.lat;
+            radarMarkers.me.marker.setLngLat([state.me.lng, state.me.lat]);
           }
-        } else if (radarCircles.me) {
-          map.removeLayer(radarCircles.me);
-          delete radarCircles.me;
+        } else if (radarMarkers.me) {
+          radarMarkers.me.marker.remove();
+          delete radarMarkers.me;
         }
       }
 
+      // 2. Маркеры друзей
       state.friends.forEach((f, idx) => {
         if (f.privacy === 'ghost') {
-          if (markers[f.id]) { map.removeLayer(markers[f.id]); delete markers[f.id]; }
-          if (radarCircles[f.id]) { map.removeLayer(radarCircles[f.id]); delete radarCircles[f.id]; }
+          if (markers[f.id]) { markers[f.id].remove(); delete markers[f.id]; }
+          if (radarMarkers[f.id]) { radarMarkers[f.id].marker.remove(); delete radarMarkers[f.id]; }
           return;
         }
 
         const showLat = f.privacy === 'radar' ? f.lat + 0.0007 : f.lat;
         const showLng = f.privacy === 'radar' ? f.lng - 0.0008 : f.lng;
-        const icon = makePinIcon(
+        const el = buildPinElement(
           f.avatar,
           f.name,
           f.privacy === 'radar' ? '📡 Где-то рядом' : f.status,
           idx === 0 ? '#10b981' : '#a78bfa',
           f.beacon
         );
-
-        if (!markers[f.id]) {
-          markers[f.id] = L.marker([showLat, showLng], { icon }).addTo(map);
-        } else {
-          markers[f.id].setLatLng([showLat, showLng]);
-          markers[f.id].setIcon(icon);
-        }
+        if (markers[f.id]) markers[f.id].remove();
+        markers[f.id] = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([showLng, showLat])
+          .addTo(glMap);
 
         if (f.privacy === 'radar') {
-          if (!radarCircles[f.id]) {
-            radarCircles[f.id] = L.circle([showLat, showLng], {
-              radius: 400, color: '#a78bfa', fillColor: '#a78bfa', fillOpacity: 0.15, weight: 1.5, dashArray: '6 6'
-            }).addTo(map);
+          if (!radarMarkers[f.id]) {
+            const rEl = document.createElement('div');
+            rEl.className = 'radar-ring';
+            rEl.style.borderColor = '#a78bfa';
+            const m = new maplibregl.Marker({ element: rEl, anchor: 'center' })
+              .setLngLat([showLng, showLat])
+              .addTo(glMap);
+            radarMarkers[f.id] = { marker: m, el: rEl, radius: 400, lat: showLat };
           } else {
-            radarCircles[f.id].setLatLng([showLat, showLng]);
+            radarMarkers[f.id].lat = showLat;
+            radarMarkers[f.id].marker.setLngLat([showLng, showLat]);
           }
-        } else if (radarCircles[f.id]) {
-          map.removeLayer(radarCircles[f.id]);
-          delete radarCircles[f.id];
+        } else if (radarMarkers[f.id]) {
+          radarMarkers[f.id].marker.remove();
+          delete radarMarkers[f.id];
         }
       });
 
+      updateRadarSizes();
+
+      // 3. Точка схода
+      if (meetupMarker) { meetupMarker.remove(); meetupMarker = null; }
       if (state.meetupEnabled) {
-        const mpIcon = makePinIcon('🎯', 'Точка схода', mp.name, '#f59e0b', false);
-        if (!meetupMarker) {
-          meetupMarker = L.marker([mp.lat, mp.lng], { icon: mpIcon }).addTo(map);
-        } else {
-          meetupMarker.setLatLng([mp.lat, mp.lng]);
-          meetupMarker.setIcon(mpIcon);
-        }
-      } else if (meetupMarker) {
-        map.removeLayer(meetupMarker);
-        meetupMarker = null;
+        const mpEl = buildPinElement('🎯', 'Точка схода', mp.name, '#f59e0b', false);
+        meetupMarker = new maplibregl.Marker({ element: mpEl, anchor: 'bottom' })
+          .setLngLat([mp.lng, mp.lat])
+          .addTo(glMap);
       }
 
-      const target = state.friends.find(f => f.id === state.selectedFriendId) || state.friends[0];
-      if (state.tailEnabled && target && target.privacy !== 'ghost') {
-        const midLat = (state.me.lat + target.lat) / 2 + 0.0006;
-        const midLng = (state.me.lng + target.lng) / 2 - 0.0005;
-        const pts = [[state.me.lat, state.me.lng], [midLat, midLng], [target.lat, target.lng]];
-        if (!tailPolyline) {
-          tailPolyline = L.polyline(pts, { color: '#38bdf8', weight: 4, opacity: 0.85, dashArray: '8 8' }).addTo(map);
+      // 4. Хвост / Эстафета (GeoJSON линия)
+      if (glMapLoaded && glMap.getSource('tail-route')) {
+        const target = state.friends.find(f => f.id === state.selectedFriendId) || state.friends[0];
+        if (state.tailEnabled && target && target.privacy !== 'ghost') {
+          const midLat = (state.me.lat + target.lat) / 2 + 0.0006;
+          const midLng = (state.me.lng + target.lng) / 2 - 0.0005;
+          glMap.getSource('tail-route').setData({
+            type: 'Feature',
+            geometry: {
+              type: 'LineString',
+              coordinates: [
+                [state.me.lng, state.me.lat],
+                [midLng, midLat],
+                [target.lng, target.lat]
+              ]
+            }
+          });
         } else {
-          tailPolyline.setLatLngs(pts);
+          glMap.getSource('tail-route').setData({ type: 'FeatureCollection', features: [] });
         }
-      } else if (tailPolyline) {
-        map.removeLayer(tailPolyline);
-        tailPolyline = null;
       }
 
-      capsuleMarkers.forEach(m => map.removeLayer(m));
+      // 5. Капсулы места
+      capsuleMarkers.forEach(m => m.remove());
       capsuleMarkers = [];
       state.capsules.forEach(cap => {
         const d = haversineMeters(state.me.lat, state.me.lng, cap.lat, cap.lng);
         const label = cap.opened ? '🔓 Открыто' : `🔒 ${Math.round(d)} м`;
-        const icon = makePinIcon('💊', cap.author, label, cap.opened ? '#10b981' : '#f43f5e', false);
-        const m = L.marker([cap.lat, cap.lng], { icon }).addTo(map);
-        m.on('click', () => {
+        const el = buildPinElement('💊', cap.author, label, cap.opened ? '#10b981' : '#f43f5e', false);
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
           if (cap.opened || d <= 40) {
             cap.opened = true;
             showToast(`💊 Капсула от ${cap.author}: ${cap.text}`, 5000);
@@ -1248,19 +1452,26 @@
             showToast(`🔒 Подойди ближе (осталось ${Math.round(d)} м, нужно < 35 м)`);
           }
         });
-        capsuleMarkers.push(m);
+        capsuleMarkers.push(
+          new maplibregl.Marker({ element: el, anchor: 'bottom' })
+            .setLngLat([cap.lng, cap.lat])
+            .addTo(glMap)
+        );
       });
 
-      pinMarkers.forEach(m => map.removeLayer(m));
+      // 6. Пины-подбадривания
+      pinMarkers.forEach(m => m.remove());
       pinMarkers = [];
       if (state.tailEnabled) {
         state.pins.forEach(p => {
-          const icon = L.divIcon({
-            html: `<div style="background:#f59e0b;color:#0f172a;font-weight:800;font-size:10.5px;padding:3px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.4);transform:translate(-50%,-50%);">${p.text}</div>`,
-            className: '',
-            iconSize: [0, 0]
-          });
-          pinMarkers.push(L.marker([p.lat, p.lng], { icon }).addTo(map));
+          const el = document.createElement('div');
+          el.style.cssText = 'background:#f59e0b;color:#0f172a;font-weight:800;font-size:10.5px;padding:3px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.45);';
+          el.textContent = p.text;
+          pinMarkers.push(
+            new maplibregl.Marker({ element: el, anchor: 'center' })
+              .setLngLat([p.lng, p.lat])
+              .addTo(glMap)
+          );
         });
       }
     } else {
@@ -1270,17 +1481,36 @@
     renderFog();
   }
 
+  // Резервная отрисовка в тех же цветах (#1f2b56 фон, #1b524a леса, #141d3d вода, тонкие дороги)
   function renderFallbackCanvas() {
     const fc = document.getElementById('fallbackCanvas');
     const w = fc.width = window.innerWidth;
     const h = fc.height = window.innerHeight;
     const ctx = fc.getContext('2d');
 
-    ctx.fillStyle = '#0d1526';
+    ctx.fillStyle = '#1f2b56';
     ctx.fillRect(0, 0, w, h);
 
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
+    // Вода
+    ctx.fillStyle = '#141d3d';
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.65);
+    ctx.bezierCurveTo(w * 0.35, h * 0.58, w * 0.65, h * 0.78, w, h * 0.72);
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.closePath();
+    ctx.fill();
+
+    // Лесной массив
+    const sq = latLngToScreen(55.7652, 37.5945);
+    ctx.fillStyle = '#1b524a';
+    ctx.beginPath();
+    ctx.arc(sq.x, sq.y, 78, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Тонкая полупрозрачная дорожная сетка
+    ctx.strokeStyle = 'rgba(186, 214, 255, 0.25)';
+    ctx.lineWidth = 1.2;
     const step = 64;
     for (let x = 0; x < w; x += step) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
@@ -1289,21 +1519,18 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
     }
 
-    const sq = latLngToScreen(55.7652, 37.5945);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
-    ctx.beginPath();
-    ctx.arc(sq.x, sq.y, 65, 0, Math.PI * 2);
-    ctx.fill();
-
     const drawEntity = (lat, lng, label, color) => {
       const p = latLngToScreen(lat, lng);
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
+      ctx.strokeStyle = '#101733';
+      ctx.lineWidth = 3;
+      ctx.strokeText(label, p.x, p.y - 16);
       ctx.fillText(label, p.x, p.y - 16);
     };
 
@@ -1325,11 +1552,12 @@
     const ctx = canvas.getContext('2d');
 
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = 'rgba(6, 11, 24, 0.56)';
+    ctx.fillStyle = 'rgba(12, 18, 42, 0.52)';
     ctx.fillRect(0, 0, w, h);
 
     ctx.globalCompositeOperation = 'destination-out';
-    const radiusPx = useLeaflet && map ? Math.max(42, (map.getZoom() - 11) * 20) : 65;
+    const zoom = useMapLibre && glMap ? glMap.getZoom() : cam.zoom;
+    const radiusPx = Math.max(44, (zoom - 10.5) * 20);
 
     for (const pt of state.fogTrail) {
       const s = latLngToScreen(pt.lat, pt.lng);
@@ -1406,8 +1634,8 @@
       ch.onclick = () => {
         state.selectedFriendId = ch.dataset.fid;
         const f = state.friends.find(x => x.id === state.selectedFriendId);
-        if (f && f.privacy !== 'ghost' && useLeaflet && map) {
-          map.panTo([f.lat, f.lng]);
+        if (f && f.privacy !== 'ghost' && useMapLibre && glMap) {
+          glMap.flyTo({ center: [f.lng, f.lat], duration: 600 });
         }
         updateAllUI();
       };
@@ -1558,7 +1786,7 @@
 
   document.getElementById('btnCenterMe').addEventListener('click', () => {
     haptic('light');
-    if (useLeaflet && map) map.setView([state.me.lat, state.me.lng], 16);
+    if (useMapLibre && glMap) glMap.flyTo({ center: [state.me.lng, state.me.lat], zoom: 15.5, duration: 600 });
     else { cam.lat = state.me.lat; cam.lng = state.me.lng; renderMapEntities(); }
     showToast('🧭 Центрировано на твоей точке');
   });
@@ -1670,7 +1898,7 @@
 
   document.getElementById('btnShareTg').addEventListener('click', () => {
     const link = document.getElementById('inviteLinkInput').value;
-    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Залетай на живую карту «Рядом» — посмотрим, кто где!')}`;
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Залетай на живую карту «Архипелаг» — посмотрим, кто где!')}`;
     if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
     else window.open(shareUrl, '_blank');
   });
@@ -1719,7 +1947,7 @@
       state.capsules.forEach(c => { c.lat += dLat; c.lng += dLng; });
       state.pins.forEach(p => { p.lat += dLat; p.lng += dLng; });
       state.fogTrail = [{ lat: latitude, lng: longitude }];
-      if (useLeaflet && map) map.setView([latitude, longitude], 15);
+      if (useMapLibre && glMap) glMap.jumpTo({ center: [longitude, latitude], zoom: 14.6 });
       updateAllUI();
     }, () => {}, { enableHighAccuracy: true, timeout: 5000 });
   }
@@ -1781,7 +2009,7 @@
   updateAllUI();
   setTimeout(() => setSheetCollapsed(false), 60);
   window.addEventListener('resize', () => {
-    if (useLeaflet && map) map.invalidateSize();
+    if (useMapLibre && glMap) glMap.resize();
     renderFog();
     setSheetCollapsed(state.sheetCollapsed);
   });
