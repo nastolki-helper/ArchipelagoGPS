@@ -3,24 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Архипелаг — Живая карта друзей</title>
+  <title>Рядом — Живая карта друзей</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
     :root {
-      --bg: #0a0e17;
-      --panel: rgba(18, 24, 40, 0.88);
-      --panel-solid: #111827;
-      --surface: rgba(30, 41, 59, 0.75);
-      --border: rgba(148, 163, 184, 0.22);
+      --bg: #0b1120;
+      --panel: rgba(15, 23, 42, 0.92);
+      --panel-solid: #0f172a;
+      --surface: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.18);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-glow: rgba(56, 189, 248, 0.6);
       --accent-2: #818cf8;
       --green: #10b981;
-      --green-glow: rgba(16, 185, 129, 0.5);
       --amber: #f59e0b;
       --rose: #f43f5e;
       --safe-top: env(safe-area-inset-top, 0px);
@@ -48,25 +46,6 @@
       overflow: hidden;
     }
 
-    .bg-orb {
-      position: absolute;
-      border-radius: 50%;
-      filter: blur(60px);
-      opacity: 0.6;
-      animation: float 18s infinite ease-in-out;
-      pointer-events: none;
-      z-index: 0;
-    }
-    .orb-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: linear-gradient(135deg, #38bdf8, #1e3c72); animation-delay: 0s; }
-    .orb-2 { bottom: -10%; right: -10%; width: 45vw; height: 45vw; background: linear-gradient(135deg, #818cf8, #4c1d95); animation-delay: -4s; }
-    .orb-3 { top: 20%; right: 10%; width: 30vw; height: 30vw; background: linear-gradient(135deg, #f43f5e, #9d174d); animation-delay: -8s; }
-
-    @keyframes float {
-      0%, 100% { transform: translate(0, 0) scale(1); }
-      33% { transform: translate(20px, -30px) scale(1.05); }
-      66% { transform: translate(-15px, 20px) scale(0.95); }
-    }
-
     #mapWrap {
       position: absolute;
       inset: 0;
@@ -74,7 +53,9 @@
       background: #0d1526;
     }
 
-    #leafletMap {
+    #leafletMap, #fallbackCanvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
     }
@@ -82,137 +63,20 @@
     #fogCanvas {
       position: absolute;
       inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 450;
       pointer-events: none;
+      transition: opacity 0.25s ease;
     }
 
-    .profile-header {
-      position: absolute;
-      top: calc(12px + var(--safe-top));
-      left: 10px;
-      right: 10px;
-      z-index: 600;
-      pointer-events: none;
-    }
-
-    .profile-card {
-      background: var(--panel);
-      backdrop-filter: blur(16px);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      border-radius: 20px;
-      padding: 14px 16px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      pointer-events: auto;
-      position: relative;
-    }
-
-    .avatar {
-      width: 56px;
-      height: 56px;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      border: 2px solid var(--accent);
-      flex-shrink: 0;
-      position: relative;
-    }
-
-    .avatar:after {
-      content: '';
-      position: absolute;
-      bottom: -2px;
-      right: -2px;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: var(--green);
-      border: 3px solid var(--panel-solid);
-    }
-
-    .profile-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .profile-name-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
-    }
-
-    .profile-name {
-      font-size: 15px;
-      font-weight: 800;
-    }
-
-    .level-badge {
-      font-size: 10px;
-      font-weight: 900;
-      padding: 2px 8px;
-      border-radius: 10px;
-      background: rgba(129, 140, 248, 0.2);
-      color: #c7d2fe;
-      border: 1px solid rgba(129, 140, 248, 0.3);
-    }
-
-    .profile-status {
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .stats-row {
-      display: flex;
-      gap: 12px;
-      margin-top: 6px;
-    }
-
-    .stat-item {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .stat-label {
-      font-size: 9px;
-      color: var(--muted);
-      font-weight: 600;
-      text-transform: uppercase;
-    }
-
-    .stat-value {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--accent);
-    }
-
-    .xp-bar-container {
-      position: absolute;
-      bottom: 8px;
-      left: 76px;
-      right: 16px;
-      height: 5px;
-      background: rgba(15, 23, 42, 0.8);
-      border-radius: 99px;
-      overflow: hidden;
-    }
-
-    .xp-bar-fill {
-      height: 100%;
-      width: 72%;
-      background: linear-gradient(90deg, var(--accent), #22d3ee);
-      box-shadow: 0 0 10px var(--accent-glow);
+    #fogCanvas.hidden {
+      opacity: 0;
     }
 
     .top-bar {
       position: absolute;
-      top: calc(90px + var(--safe-top));
+      top: calc(10px + var(--safe-top));
       left: 10px;
       right: 10px;
       z-index: 600;
@@ -224,21 +88,58 @@
 
     .top-row {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
       pointer-events: auto;
     }
 
     .brand-pill {
       display: flex;
+      align-items: center;
       gap: 8px;
       background: var(--panel);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 8px 12px;
-      flex: 1;
-      font-size: 13px;
-      font-weight: 700;
+      padding: 6px 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-tag {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      letter-spacing: 0.4px;
+    }
+
+    .mode-tag.live {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .fog-stat {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .pill-btn {
@@ -247,23 +148,24 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 7px 11px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 5px;
-      white-space: nowrap;
-      transition: all 0.15s;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      transition: transform 0.12s, background 0.15s;
     }
+
+    .pill-btn:active { transform: scale(0.96); }
 
     .pill-btn.primary {
       background: linear-gradient(135deg, #0284c7, #2563eb);
       border-color: rgba(56, 189, 248, 0.5);
+      color: #fff;
     }
-
-    .pill-btn:active { transform: scale(0.95); }
 
     .privacy-switch {
       pointer-events: auto;
@@ -275,62 +177,122 @@
       border-radius: 14px;
       padding: 3px;
       gap: 3px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
     }
 
     .priv-opt {
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
-      padding: 7px;
+      padding: 6px 4px;
       border-radius: 11px;
       cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
       transition: all 0.15s;
+      white-space: nowrap;
     }
 
-    .priv-opt.active {
+    .priv-opt.active[data-priv="exact"] {
       background: rgba(56, 189, 248, 0.22);
       color: #7dd3fc;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    .priv-opt.active[data-priv="radar"] {
+      background: rgba(129, 140, 248, 0.24);
+      color: #c7d2fe;
+      box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.5);
+    }
+
+    .priv-opt.active[data-priv="ghost"] {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      box-shadow: inset 0 0 0 1px rgba(244, 63, 94, 0.45);
+    }
+
+    .radar-alert {
+      pointer-events: auto;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(90deg, rgba(79, 70, 229, 0.92), rgba(14, 165, 233, 0.92));
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+      animation: pulseGlow 2s infinite;
+    }
+
+    .radar-alert.show { display: flex; }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 4px 16px rgba(99, 102, 241, 0.4); }
+      50% { box-shadow: 0 4px 24px rgba(56, 189, 248, 0.8); }
     }
 
     .side-dock {
       position: absolute;
-      right: 10px;
-      top: calc(130px + var(--safe-top));
+      right: 8px;
+      top: calc(108px + var(--safe-top));
+      bottom: calc(64px + var(--safe-bottom));
+      z-index: 600;
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      z-index: 600;
-      pointer-events: auto;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      transition: bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .side-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      pointer-events: auto;
+      max-height: 100%;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .side-group::-webkit-scrollbar { display: none; }
+
     .tool-btn {
-      width: 56px;
-      height: 56px;
+      width: 52px;
+      min-height: 44px;
       background: var(--panel);
       backdrop-filter: blur(14px);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 13px;
       color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
+      padding: 4px 2px;
       cursor: pointer;
-      transition: all 0.15s;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+      transition: all 0.14s;
     }
 
     .tool-btn:active { transform: scale(0.94); }
 
-    .tool-btn .ico { font-size: 18px; }
-    .tool-btn .lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .tool-btn .ico { font-size: 16px; line-height: 1; }
+    .tool-btn .lbl { font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1; }
 
     .tool-btn.active {
-      background: rgba(14, 165, 233, 0.2);
+      background: rgba(14, 165, 233, 0.25);
       border-color: var(--accent);
     }
+    .tool-btn.active .lbl { color: #e0f2fe; }
 
     .bottom-sheet {
       position: absolute;
@@ -341,45 +303,59 @@
       background: var(--panel-solid);
       border-top: 1px solid var(--border);
       border-radius: 20px 20px 0 0;
-      max-height: 60vh;
+      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.65);
+      padding-bottom: calc(8px + var(--safe-bottom));
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      max-height: 54vh;
       display: flex;
       flex-direction: column;
-      transition: transform 0.3s ease;
-      overflow: hidden;
     }
 
     .bottom-sheet.collapsed {
-      transform: translateY(calc(100% - 50px));
+      transform: translateY(calc(100% - (48px + var(--safe-bottom))));
     }
 
     .sheet-header {
-      padding: 10px 14px;
+      padding: 6px 12px 6px;
       cursor: pointer;
-      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     .sheet-grabber {
-      width: 40px;
+      width: 38px;
       height: 4px;
       border-radius: 99px;
       background: #475569;
-      margin: 0 auto 8px;
+      margin: 0 auto 6px;
     }
 
     .sheet-bar-row {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 28px;
     }
 
     .sheet-mini-preview {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
       font-size: 12px;
       color: var(--muted);
-      flex: 1;
     }
 
     .sheet-mini-preview strong {
       color: var(--text);
+      white-space: nowrap;
+    }
+
+    .sheet-mini-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .sheet-toggle-btn {
@@ -388,144 +364,223 @@
       color: #7dd3fc;
       border-radius: 10px;
       padding: 4px 10px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .sheet-body {
-      padding: 10px 14px;
+      padding: 0 12px 4px;
       overflow-y: auto;
-      flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
+      flex: 1;
+      min-height: 0;
     }
 
-    .friend-chip {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px;
+    .friends-strip {
       display: flex;
       gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .friends-strip::-webkit-scrollbar { display: none; }
+
+    .friend-chip {
+      flex-shrink: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
       cursor: pointer;
-      flex-wrap: wrap;
     }
 
     .friend-chip.active {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.1);
+      background: rgba(56, 189, 248, 0.14);
     }
+
+    .f-ava {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      background: rgba(15, 23, 42, 0.8);
+      position: relative;
+    }
+
+    .f-dot {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 2px solid var(--panel-solid);
+    }
+
+    .f-info { line-height: 1.2; }
+    .f-name { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 5px; }
+    .f-dist { font-size: 10.5px; color: var(--accent); font-weight: 600; }
+    .f-sub { font-size: 10.5px; color: var(--muted); }
 
     .feature-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px;
+      border-radius: 13px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    .fc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
     }
 
     .fc-title {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
-      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .beacon-btn {
-      background: rgba(245, 158, 11, 0.2);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-      padding: 5px 10px;
+      border: none;
       border-radius: 9px;
+      padding: 4px 9px;
       font-size: 11px;
       font-weight: 800;
       cursor: pointer;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
     }
 
     .beacon-btn.lit {
       background: linear-gradient(135deg, #f59e0b, #ea580c);
       color: #fff;
+      border-color: #fdba74;
     }
 
     .eta-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
 
     .eta-pill {
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.8);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.75);
       color: #bae6fd;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      border: 1px solid rgba(56, 189, 248, 0.25);
     }
 
     .cheer-row {
       display: flex;
       gap: 6px;
-      flex-wrap: wrap;
+      margin-top: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
 
     .cheer-btn {
+      flex-shrink: 0;
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 5px 10px;
-      border-radius: 9px;
+      border-radius: 8px;
+      padding: 4px 8px;
       font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .cheer-btn:hover {
-      background: rgba(56, 189, 248, 0.15);
     }
 
     .quick-statuses {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
     }
+    .quick-statuses::-webkit-scrollbar { display: none; }
 
     .st-btn {
-      flex: 1;
-      min-width: 80px;
+      flex-shrink: 0;
       background: rgba(30, 41, 59, 0.95);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 6px;
       border-radius: 10px;
-      font-size: 11px;
+      padding: 5px 9px;
+      font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
+    }
+
+    .st-btn.honk {
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fde68a;
     }
 
     .chat-box {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      max-height: 100px;
+      gap: 5px;
+      max-height: 110px;
       overflow-y: auto;
+      padding-right: 2px;
     }
 
     .msg {
       background: rgba(30, 41, 59, 0.7);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      border-radius: 10px;
-      padding: 7px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 11px;
+      padding: 6px 9px;
       font-size: 12px;
+      user-select: text;
     }
 
     .msg.sys {
       background: rgba(14, 165, 233, 0.12);
+      border-color: rgba(14, 165, 233, 0.28);
       color: #bae6fd;
+      font-size: 11.5px;
     }
+
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+    }
+
+    .msg-time { color: var(--muted); font-weight: 500; }
 
     .chat-input-row {
       display: flex;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
+      padding-top: 2px;
     }
 
     .chat-input-row input {
@@ -535,13 +590,11 @@
       border-radius: 12px;
       padding: 8px 12px;
       color: var(--text);
-      font-size: 12px;
+      font-size: 12.5px;
       outline: none;
     }
 
-    .chat-input-row input:focus {
-      border-color: var(--accent);
-    }
+    .chat-input-row input:focus { border-color: var(--accent); }
 
     .send-btn {
       width: 38px;
@@ -553,13 +606,14 @@
       font-size: 15px;
       font-weight: 900;
       cursor: pointer;
+      flex-shrink: 0;
     }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 900;
-      background: rgba(2, 6, 23, 0.85);
+      background: rgba(2, 6, 23, 0.75);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
@@ -571,21 +625,18 @@
 
     .modal-card {
       width: 100%;
-      max-width: 400px;
+      max-width: 390px;
       background: #0f172a;
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 18px;
       padding: 16px;
-      max-height: 80vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.7);
     }
 
     .modal-head {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       margin-bottom: 10px;
     }
 
@@ -601,118 +652,156 @@
       cursor: pointer;
     }
 
-    .modal-card input,
-    .modal-card textarea {
+    .modal-card input, .modal-card textarea {
       width: 100%;
       background: #090e1a;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px;
+      padding: 9px 11px;
       color: var(--text);
       font-size: 13px;
       margin-bottom: 10px;
       font-family: inherit;
     }
 
+    .ach-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+    }
+
+    .ach-ico { font-size: 22px; }
+    .ach-t { font-size: 13px; font-weight: 700; }
+    .ach-d { font-size: 11px; color: var(--muted); }
+
     .toast {
       position: fixed;
-      top: calc(120px + var(--safe-top));
+      top: calc(104px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       z-index: 950;
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid var(--accent);
       color: #fff;
-      padding: 8px 16px;
+      padding: 7px 14px;
       border-radius: 99px;
       font-size: 12px;
       font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
       display: none;
       white-space: nowrap;
       max-width: 90vw;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-
     .toast.show { display: block; }
 
+    .custom-pin {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translate(-50%, -100%);
+    }
+    .pin-bubble {
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid #38bdf8;
+      color: #fff;
+      border-radius: 14px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pin-status {
+      font-size: 9.5px;
+      background: #0284c7;
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 6px;
+      margin-top: 2px;
+      white-space: nowrap;
+    }
     .leaflet-control-attribution { display: none !important; }
   </style>
 </head>
 <body>
 <div id="app">
-  <div class="bg-orb orb-1"></div>
-  <div class="bg-orb orb-2"></div>
-  <div class="bg-orb orb-3"></div>
-
   <div id="mapWrap">
     <div id="leafletMap"></div>
+    <canvas id="fallbackCanvas" style="display:none;"></canvas>
     <canvas id="fogCanvas"></canvas>
-  </div>
-
-  <div class="profile-header">
-    <div class="profile-card">
-      <div class="avatar" id="profileAvatar">😎</div>
-      <div class="profile-info">
-        <div class="profile-name-row">
-          <div class="profile-name" id="profileName">Ты (Архитектор)</div>
-          <span class="level-badge">Lvl 12</span>
-        </div>
-        <div class="profile-status">📍 На связи</div>
-        <div class="stats-row">
-          <div class="stat-item">
-            <span class="stat-label">ВСТРЕЧИ</span>
-            <span class="stat-value">3</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">КМ</span>
-            <span class="stat-value">12.4</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-label">АЧИВКИ</span>
-            <span class="stat-value">8/15</span>
-          </div>
-        </div>
-        <div class="xp-bar-container">
-          <div class="xp-bar-fill"></div>
-        </div>
-      </div>
-    </div>
   </div>
 
   <div class="top-bar">
     <div class="top-row">
       <div class="brand-pill">
-        🗺️ Архипелаг <span style="color: var(--muted);">DEMO</span>
+        <div>
+          <div class="brand-title">Рядом <span class="mode-tag" id="netBadge">DEMO</span></div>
+          <div class="fog-stat">Туман открыт: <b id="fogPct" style="color:#7dd3fc;">14%</b></div>
+        </div>
       </div>
-      <button class="pill-btn" id="btnAchievements">🏆 3</button>
-      <button class="pill-btn primary" id="btnInvite">＋ Друг</button>
+
+      <div class="top-actions">
+        <button class="pill-btn" id="btnAchievements" title="Встречи и ачивки">🏆 <span id="meetCount">3</span></button>
+        <button class="pill-btn primary" id="btnInvite">＋ Друг</button>
+      </div>
     </div>
 
     <div class="privacy-switch" id="privacySwitch">
-      <button class="priv-opt active" data-priv="exact">📍 Точная</button>
-      <button class="priv-opt" data-priv="radar">📡 Радар</button>
-      <button class="priv-opt" data-priv="ghost">👻 Скрыт</button>
+      <button class="priv-opt active" data-priv="exact">📍 Точная точка</button>
+      <button class="priv-opt" data-priv="radar">📡 Радар ~400м</button>
+      <button class="priv-opt" data-priv="ghost">👻 Невидимка</button>
+    </div>
+
+    <div class="radar-alert" id="radarAlert">
+      <span id="radarAlertText">📡 Макс где-то рядом (~320 м, 4 мин пешком)</span>
+      <button class="pill-btn" style="padding:3px 8px;font-size:11px;" id="btnPingRadar">Помахать 👋</button>
     </div>
   </div>
 
   <div class="side-dock" id="sideDock">
-    <button class="tool-btn active" data-tool="meetup" title="Точка схода">
-      <span class="ico">🎯</span>
-      <span class="lbl">Сход</span>
-    </button>
-    <button class="tool-btn active" data-tool="fog" title="Туман войны">
-      <span class="ico">🌫️</span>
-      <span class="lbl">Туман</span>
-    </button>
-    <button class="tool-btn active" data-tool="tail" title="Хвост">
-      <span class="ico">☄️</span>
-      <span class="lbl">Хвост</span>
-    </button>
-    <button class="tool-btn" id="btnCenterMe" title="Центрировать">
-      <span class="ico">🧭</span>
-      <span class="lbl">Я</span>
-    </button>
+    <div class="side-group">
+      <button class="tool-btn active" data-tool="meetup" title="Точка схода">
+        <span class="ico">🎯</span>
+        <span class="lbl">Сход</span>
+      </button>
+      <button class="tool-btn active" data-tool="fog" title="Туман войны">
+        <span class="ico">🌫️</span>
+        <span class="lbl">Туман</span>
+      </button>
+      <button class="tool-btn active" data-tool="tail" title="Хвост / Эстафета">
+        <span class="ico">☄️</span>
+        <span class="lbl">Хвост</span>
+      </button>
+      <button class="tool-btn" data-tool="capsule" title="Капсулы места">
+        <span class="ico">💊</span>
+        <span class="lbl">Капсулы</span>
+      </button>
+      <button class="tool-btn" data-tool="meets" title="Счётчик встреч">
+        <span class="ico">🤝</span>
+        <span class="lbl">Встречи</span>
+      </button>
+    </div>
+
+    <div class="side-group">
+      <button class="tool-btn" id="btnCenterMe" title="Центрировать на мне">
+        <span class="ico">🧭</span>
+        <span class="lbl">Я тут</span>
+      </button>
+      <button class="tool-btn" id="btnSimWalk" title="Симуляция ходьбы">
+        <span class="ico">🚶</span>
+        <span class="lbl">Ходьба</span>
+      </button>
+    </div>
   </div>
 
   <div class="bottom-sheet" id="bottomSheet">
@@ -721,27 +810,32 @@
       <div class="sheet-bar-row">
         <div class="sheet-mini-preview">
           <strong id="miniSender">💬 Алина:</strong>
-          <span id="miniMsgText">Выхожу к скверу, через 6 минут буду!</span>
+          <span class="sheet-mini-text" id="miniMsgText">Выхожу к скверу, через 6 минут буду!</span>
         </div>
         <button class="sheet-toggle-btn" id="btnToggleSheet">▾ Свернуть</button>
       </div>
     </div>
 
     <div class="sheet-body" id="sheetBody">
-      <div id="friendsStrip" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+      <div class="friends-strip" id="friendsStrip"></div>
 
       <div class="feature-card" id="cardMeetup">
-        <div class="fc-title">🎯 Точка схода: <span id="meetupPlaceName">Кофейня</span></div>
+        <div class="fc-head">
+          <div class="fc-title">🎯 Точка схода: <span id="meetupPlaceName" style="color:#7dd3fc;">Кофейня у сквера</span></div>
+          <button class="beacon-btn" id="btnBeacon">🔥 Маяк ожидания</button>
+        </div>
         <div class="eta-pills" id="etaPills"></div>
-        <button class="beacon-btn" id="btnBeacon" style="margin-top:8px;">🔥 Маяк ожидания</button>
       </div>
 
       <div class="feature-card" id="cardTail">
-        <div class="fc-title">☄️ Хвост к <span id="tailTargetName">Алине</span> • ~<span id="tailEta">6</span> мин</div>
+        <div class="fc-head">
+          <div class="fc-title">☄️ Хвост к <span id="tailTargetName" style="color:#fda4af;">Алине</span> • ETA ~<span id="tailEta">6</span> мин</div>
+          <span style="font-size:11px;color:var(--muted);" id="tailDist">480 м</span>
+        </div>
         <div class="cheer-row">
-          <button class="cheer-btn" data-pin="☕ Бери кофе">☕ Кофе</button>
-          <button class="cheer-btn" data-pin="🚦 Светофор!">🚦 Светофор!</button>
-          <button class="cheer-btn" data-pin="🙌 Ждём!">🙌 Ждём!</button>
+          <button class="cheer-btn" data-pin="☕ Бери тут раф!">☕ Бери кофе</button>
+          <button class="cheer-btn" data-pin="🚦 Жми, светофор!">🚦 Светофор!</button>
+          <button class="cheer-btn" data-pin="🙌 Уже ждём на месте!">🙌 Ждём!</button>
         </div>
       </div>
 
@@ -749,13 +843,13 @@
         <button class="st-btn" data-status="🏃 Выхожу">🏃 Выхожу</button>
         <button class="st-btn" data-status="📍 На месте">📍 На месте</button>
         <button class="st-btn" data-status="⏳ Жду">⏳ Жду</button>
-        <button class="st-btn" id="btnHonk">🔔 Сигнал</button>
+        <button class="st-btn honk" id="btnHonk">🔔 Посигналить</button>
       </div>
 
       <div class="chat-box" id="chatBox"></div>
 
       <div class="chat-input-row">
-        <input type="text" id="chatInput" placeholder="Написать..." />
+        <input type="text" id="chatInput" placeholder="Написать в чат или тапни по карте для шага..." />
         <button class="send-btn" id="btnSend">➤</button>
       </div>
     </div>
@@ -765,24 +859,41 @@
 <div class="modal-backdrop" id="modalInvite">
   <div class="modal-card">
     <div class="modal-head">
-      <h3>＋ Пригласить</h3>
+      <h3>＋ Пригласить друга в комнату</h3>
       <button class="close-x" data-close="modalInvite">✕</button>
     </div>
+    <p style="font-size:12.5px;color:var(--muted);margin-top:0;">
+      Отправь ссылку в Telegram — друг откроет Mini App и сразу появится на твоей карте:
+    </p>
     <input type="text" id="inviteLinkInput" readonly />
     <div style="display:flex;gap:8px;">
-      <button class="pill-btn primary" style="flex:1;" id="btnCopyInvite">📋 Копировать</button>
-      <button class="pill-btn" style="flex:1;" id="btnShareTg">✈️ Telegram</button>
+      <button class="pill-btn primary" style="flex:1;justify-content:center;" id="btnCopyInvite">📋 Скопировать</button>
+      <button class="pill-btn" style="flex:1;justify-content:center;" id="btnShareTg">✈️ В Telegram</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalCapsule">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>💊 Заложить капсулу места</h3>
+      <button class="close-x" data-close="modalCapsule">✕</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-top:0;">
+      Сообщение привяжется к твоим текущим координатам и откроется у друга только когда он подойдёт ближе <b>35 метров</b>.
+    </p>
+    <textarea id="capsuleText" rows="3" placeholder="Например: Секретный пароль для входа — «АрхиКод»!"></textarea>
+    <button class="pill-btn primary" style="width:100%;justify-content:center;" id="btnSaveCapsule">🔒 Заложить в этой точке</button>
   </div>
 </div>
 
 <div class="modal-backdrop" id="modalAchievements">
   <div class="modal-card">
     <div class="modal-head">
-      <h3>🏆 Достижения</h3>
+      <h3>🏆 Встретились вживую</h3>
       <button class="close-x" data-close="modalAchievements">✕</button>
     </div>
-    <div id="achievementsList" class="sheet-body"></div>
+    <div id="achievementsList"></div>
   </div>
 </div>
 
@@ -792,31 +903,89 @@
 (() => {
   'use strict';
 
-  const tg = window.Telegram?.WebApp;
+  // Вставьте databaseURL вашей Firebase Realtime Database для реального онлайна
+  const FIREBASE_CONFIG = {
+    databaseURL: ""
+  };
+
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
-    tg.ready();
-    tg.expand();
+    try {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#0b1120');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#0b1120');
+    } catch (_) {}
   }
 
   const params = new URLSearchParams(location.search);
-  const roomId = params.get('room') || 'demo-squad';
-  const myId = tg?.initDataUnsafe?.user?.id || 'user_demo';
+  const roomId = params.get('room') || (tg?.initDataUnsafe?.start_param) || 'demo-squad';
+  const myId = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : ('u_' + Math.random().toString(36).slice(2, 7));
   const myName = tg?.initDataUnsafe?.user?.first_name || 'Ты (Архитектор)';
 
   const state = {
-    me: { id: myId, name: myName, avatar: '😎', lat: 55.7642, lng: 37.5926, privacy: 'exact', status: '📍 На связи', beacon: false },
+    me: {
+      id: myId,
+      name: myName,
+      avatar: '😎',
+      lat: 55.7642,
+      lng: 37.5926,
+      privacy: 'exact',
+      status: '📍 На связи',
+      beacon: false
+    },
     friends: [
-      { id: 'f1', name: 'Алина', avatar: '🦊', lat: 55.7664, lng: 37.5968, privacy: 'exact', status: '🏃 Иду', beacon: false },
-      { id: 'f2', name: 'Макс', avatar: '🐺', lat: 55.7621, lng: 37.5892, privacy: 'radar', status: '🎧 Где-то', beacon: false }
+      {
+        id: 'f_alina',
+        name: 'Алина',
+        avatar: '🦊',
+        lat: 55.7664,
+        lng: 37.5968,
+        privacy: 'exact',
+        status: '🏃 Иду к скверу',
+        beacon: false,
+        angle: 0.4
+      },
+      {
+        id: 'f_max',
+        name: 'Макс',
+        avatar: '🐺',
+        lat: 55.7621,
+        lng: 37.5892,
+        privacy: 'radar',
+        status: '🎧 Где-то рядом',
+        beacon: false,
+        angle: 2.1
+      }
     ],
-    selectedFriendId: 'f1',
+    selectedFriendId: 'f_alina',
     fogEnabled: true,
     meetupEnabled: true,
     tailEnabled: true,
+    simWalk: false,
     sheetCollapsed: false,
     fogTrail: [],
+    capsules: [
+      {
+        id: 'cap_1',
+        author: 'Алина',
+        lat: 55.7651,
+        lng: 37.5944,
+        text: 'Кто первый дойдёт до угла сквера — тому раф за мой счёт!',
+        opened: false
+      }
+    ],
+    pins: [
+      { id: 'p_1', lat: 55.7655, lng: 37.5952, text: '☕ Бери тут раф!' }
+    ],
+    meetings: [
+      { icon: '🔥', title: 'Пересекались в районе 3 раза', desc: 'Последняя встреча: вчера у кофейни на углу' },
+      { icon: '🌙', title: 'Ночной сходняк', desc: 'Встречались после полуночи и прошли 4.2 км' },
+      { icon: '🧭', title: 'Первооткрыватели', desc: 'Открыли вместе более 15% карты района' }
+    ],
     messages: [
-      { sender: 'Алина', text: 'Выхожу к скверу, через 6 минут буду!', time: '02:14', sys: false }
+      { sender: 'Алина', text: 'Выхожу к скверу, через 6 минут буду!', time: '02:14', sys: false },
+      { sender: 'Система', text: '📡 Макс включил режим «Радар ~400м» — точный адрес скрыт.', time: '02:15', sys: true }
     ]
   };
 
@@ -828,16 +997,25 @@
     const toRad = d => d * Math.PI / 180;
     const dLat = toRad(lat2 - lat1);
     const dLng = toRad(lng2 - lng1);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    const a = Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   }
 
   function formatDist(m) {
-    return m < 1000 ? Math.round(m) + ' м' : (m / 1000).toFixed(1) + ' км';
+    if (m < 1000) return Math.round(m) + ' м';
+    return (m / 1000).toFixed(1) + ' км';
   }
 
   function walkMinutes(m) {
     return Math.max(1, Math.round(m / 75));
+  }
+
+  function getMeetupPoint() {
+    const pts = [state.me, ...state.friends.filter(f => f.privacy !== 'ghost')];
+    const lat = pts.reduce((s, p) => s + p.lat, 0) / pts.length;
+    const lng = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
+    return { lat, lng, name: 'Летняя веранда у сквера' };
   }
 
   function showToast(msg, ms = 2600) {
@@ -848,209 +1026,765 @@
     showToast._t = setTimeout(() => el.classList.remove('show'), ms);
   }
 
+  function haptic(type = 'light') {
+    try {
+      if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred(type);
+      else if (navigator.vibrate) navigator.vibrate(25);
+    } catch (_) {}
+  }
+
   let map = null;
+  let useLeaflet = false;
   let markers = {};
+  let radarCircles = {};
+  let meetupMarker = null;
+  let tailPolyline = null;
+  let capsuleMarkers = [];
+  let pinMarkers = [];
+
+  const cam = {
+    lat: state.me.lat,
+    lng: state.me.lng,
+    zoom: 15.5
+  };
+
+  function latLngToScreen(lat, lng) {
+    if (useLeaflet && map) {
+      const pt = map.latLngToContainerPoint([lat, lng]);
+      return { x: pt.x, y: pt.y };
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.pow(2, cam.zoom) * 256 / 360;
+    const x = w / 2 + (lng - cam.lng) * scale * Math.cos(cam.lat * Math.PI / 180);
+    const y = h / 2 - (lat - cam.lat) * scale;
+    return { x, y };
+  }
+
+  function screenToLatLng(x, y) {
+    if (useLeaflet && map) {
+      const ll = map.containerPointToLatLng([x, y]);
+      return { lat: ll.lat, lng: ll.lng };
+    }
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.pow(2, cam.zoom) * 256 / 360;
+    const lng = cam.lng + (x - w / 2) / (scale * Math.cos(cam.lat * Math.PI / 180));
+    const lat = cam.lat - (y - h / 2) / scale;
+    return { lat, lng };
+  }
 
   function initMap() {
-    try {
-      map = L.map('leafletMap', {
-        center: [state.me.lat, state.me.lng],
-        zoom: 15,
-        zoomControl: false,
-        attributionControl: false
-      });
+    if (window.L) {
+      try {
+        map = L.map('leafletMap', {
+          center: [state.me.lat, state.me.lng],
+          zoom: 15,
+          zoomControl: false,
+          attributionControl: false
+        });
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        maxZoom: 19,
-        subdomains: 'abcd'
-      }).addTo(map);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+          maxZoom: 19,
+          subdomains: 'abcd'
+        }).addTo(map);
 
-      map.on('move', renderFog);
-      map.on('click', (e) => moveMeTo(e.latlng.lat, e.latlng.lng));
+        map.on('move zoom', () => renderFog());
+        map.on('click', (e) => {
+          moveMeTo(e.latlng.lat, e.latlng.lng);
+        });
 
-      renderMapEntities();
-    } catch (err) {
-      console.error('Map init error:', err);
+        useLeaflet = true;
+        return;
+      } catch (err) {
+        console.warn('Leaflet fallback:', err);
+      }
     }
+
+    useLeaflet = false;
+    document.getElementById('leafletMap').style.display = 'none';
+    const fc = document.getElementById('fallbackCanvas');
+    fc.style.display = 'block';
+    fc.addEventListener('click', (e) => {
+      const ll = screenToLatLng(e.clientX, e.clientY);
+      moveMeTo(ll.lat, ll.lng);
+    });
+  }
+
+  function makePinIcon(avatar, name, status, borderColor, isBeacon) {
+    const html = `
+      <div class="custom-pin">
+        <div class="pin-bubble" style="border-color:${borderColor};">
+          <span>${avatar}</span>
+          <span>${name}</span>
+          ${isBeacon ? '<span>🔥</span>' : ''}
+        </div>
+        <div class="pin-status">${status}</div>
+      </div>
+    `;
+    return L.divIcon({
+      html,
+      className: '',
+      iconSize: [0, 0],
+      iconAnchor: [0, 0]
+    });
   }
 
   function renderMapEntities() {
-    if (!map) return;
+    const mp = getMeetupPoint();
 
-    // Me
-    if (state.me.privacy !== 'ghost') {
-      const meIcon = L.divIcon({
-        html: `<div style="background:#38bdf8;color:#fff;font-weight:800;padding:4px 8px;border-radius:10px;font-size:11px;">${state.me.avatar} Ты</div>`,
-        className: '',
-        iconSize: [0, 0]
+    if (useLeaflet && map) {
+      if (state.me.privacy === 'ghost') {
+        if (markers.me) { map.removeLayer(markers.me); delete markers.me; }
+        if (radarCircles.me) { map.removeLayer(radarCircles.me); delete radarCircles.me; }
+      } else {
+        const icon = makePinIcon(
+          state.me.avatar,
+          'Ты',
+          state.me.privacy === 'radar' ? '📡 Радар ~400м' : state.me.status,
+          state.me.privacy === 'radar' ? '#818cf8' : '#38bdf8',
+          state.me.beacon
+        );
+        if (!markers.me) {
+          markers.me = L.marker([state.me.lat, state.me.lng], { icon }).addTo(map);
+        } else {
+          markers.me.setLatLng([state.me.lat, state.me.lng]);
+          markers.me.setIcon(icon);
+        }
+
+        if (state.me.privacy === 'radar') {
+          if (!radarCircles.me) {
+            radarCircles.me = L.circle([state.me.lat, state.me.lng], {
+              radius: 380, color: '#818cf8', fillColor: '#818cf8', fillOpacity: 0.14, weight: 1.5, dashArray: '6 6'
+            }).addTo(map);
+          } else {
+            radarCircles.me.setLatLng([state.me.lat, state.me.lng]);
+          }
+        } else if (radarCircles.me) {
+          map.removeLayer(radarCircles.me);
+          delete radarCircles.me;
+        }
+      }
+
+      state.friends.forEach((f, idx) => {
+        if (f.privacy === 'ghost') {
+          if (markers[f.id]) { map.removeLayer(markers[f.id]); delete markers[f.id]; }
+          if (radarCircles[f.id]) { map.removeLayer(radarCircles[f.id]); delete radarCircles[f.id]; }
+          return;
+        }
+
+        const showLat = f.privacy === 'radar' ? f.lat + 0.0007 : f.lat;
+        const showLng = f.privacy === 'radar' ? f.lng - 0.0008 : f.lng;
+        const icon = makePinIcon(
+          f.avatar,
+          f.name,
+          f.privacy === 'radar' ? '📡 Где-то рядом' : f.status,
+          idx === 0 ? '#10b981' : '#a78bfa',
+          f.beacon
+        );
+
+        if (!markers[f.id]) {
+          markers[f.id] = L.marker([showLat, showLng], { icon }).addTo(map);
+        } else {
+          markers[f.id].setLatLng([showLat, showLng]);
+          markers[f.id].setIcon(icon);
+        }
+
+        if (f.privacy === 'radar') {
+          if (!radarCircles[f.id]) {
+            radarCircles[f.id] = L.circle([showLat, showLng], {
+              radius: 400, color: '#a78bfa', fillColor: '#a78bfa', fillOpacity: 0.15, weight: 1.5, dashArray: '6 6'
+            }).addTo(map);
+          } else {
+            radarCircles[f.id].setLatLng([showLat, showLng]);
+          }
+        } else if (radarCircles[f.id]) {
+          map.removeLayer(radarCircles[f.id]);
+          delete radarCircles[f.id];
+        }
       });
 
-      if (markers.me) map.removeLayer(markers.me);
-      markers.me = L.marker([state.me.lat, state.me.lng], { icon: meIcon }).addTo(map);
+      if (state.meetupEnabled) {
+        const mpIcon = makePinIcon('🎯', 'Точка схода', mp.name, '#f59e0b', false);
+        if (!meetupMarker) {
+          meetupMarker = L.marker([mp.lat, mp.lng], { icon: mpIcon }).addTo(map);
+        } else {
+          meetupMarker.setLatLng([mp.lat, mp.lng]);
+          meetupMarker.setIcon(mpIcon);
+        }
+      } else if (meetupMarker) {
+        map.removeLayer(meetupMarker);
+        meetupMarker = null;
+      }
+
+      const target = state.friends.find(f => f.id === state.selectedFriendId) || state.friends[0];
+      if (state.tailEnabled && target && target.privacy !== 'ghost') {
+        const midLat = (state.me.lat + target.lat) / 2 + 0.0006;
+        const midLng = (state.me.lng + target.lng) / 2 - 0.0005;
+        const pts = [[state.me.lat, state.me.lng], [midLat, midLng], [target.lat, target.lng]];
+        if (!tailPolyline) {
+          tailPolyline = L.polyline(pts, { color: '#38bdf8', weight: 4, opacity: 0.85, dashArray: '8 8' }).addTo(map);
+        } else {
+          tailPolyline.setLatLngs(pts);
+        }
+      } else if (tailPolyline) {
+        map.removeLayer(tailPolyline);
+        tailPolyline = null;
+      }
+
+      capsuleMarkers.forEach(m => map.removeLayer(m));
+      capsuleMarkers = [];
+      state.capsules.forEach(cap => {
+        const d = haversineMeters(state.me.lat, state.me.lng, cap.lat, cap.lng);
+        const label = cap.opened ? '🔓 Открыто' : `🔒 ${Math.round(d)} м`;
+        const icon = makePinIcon('💊', cap.author, label, cap.opened ? '#10b981' : '#f43f5e', false);
+        const m = L.marker([cap.lat, cap.lng], { icon }).addTo(map);
+        m.on('click', () => {
+          if (cap.opened || d <= 40) {
+            cap.opened = true;
+            showToast(`💊 Капсула от ${cap.author}: ${cap.text}`, 5000);
+            renderMapEntities();
+          } else {
+            showToast(`🔒 Подойди ближе (осталось ${Math.round(d)} м, нужно < 35 м)`);
+          }
+        });
+        capsuleMarkers.push(m);
+      });
+
+      pinMarkers.forEach(m => map.removeLayer(m));
+      pinMarkers = [];
+      if (state.tailEnabled) {
+        state.pins.forEach(p => {
+          const icon = L.divIcon({
+            html: `<div style="background:#f59e0b;color:#0f172a;font-weight:800;font-size:10.5px;padding:3px 8px;border-radius:10px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,0.4);transform:translate(-50%,-50%);">${p.text}</div>`,
+            className: '',
+            iconSize: [0, 0]
+          });
+          pinMarkers.push(L.marker([p.lat, p.lng], { icon }).addTo(map));
+        });
+      }
+    } else {
+      renderFallbackCanvas();
     }
 
-    // Friends
+    renderFog();
+  }
+
+  function renderFallbackCanvas() {
+    const fc = document.getElementById('fallbackCanvas');
+    const w = fc.width = window.innerWidth;
+    const h = fc.height = window.innerHeight;
+    const ctx = fc.getContext('2d');
+
+    ctx.fillStyle = '#0d1526';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2;
+    const step = 64;
+    for (let x = 0; x < w; x += step) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+    }
+    for (let y = 0; y < h; y += step) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+
+    const sq = latLngToScreen(55.7652, 37.5945);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+    ctx.beginPath();
+    ctx.arc(sq.x, sq.y, 65, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawEntity = (lat, lng, label, color) => {
+      const p = latLngToScreen(lat, lng);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, p.x, p.y - 16);
+    };
+
+    if (state.me.privacy !== 'ghost') {
+      drawEntity(state.me.lat, state.me.lng, `${state.me.avatar} Ты`, '#38bdf8');
+    }
     state.friends.forEach(f => {
-      if (f.privacy === 'ghost') return;
-
-      const fIcon = L.divIcon({
-        html: `<div style="background:#10b981;color:#fff;font-weight:800;padding:4px 8px;border-radius:10px;font-size:11px;">${f.avatar} ${f.name}</div>`,
-        className: '',
-        iconSize: [0, 0]
-      });
-
-      if (markers[f.id]) map.removeLayer(markers[f.id]);
-      markers[f.id] = L.marker([f.lat, f.lng], { icon: fIcon }).addTo(map);
+      if (f.privacy !== 'ghost') drawEntity(f.lat, f.lng, `${f.avatar} ${f.name}`, '#10b981');
     });
   }
 
   function renderFog() {
     const canvas = document.getElementById('fogCanvas');
-    if (!state.fogEnabled) {
-      canvas.style.display = 'none';
-      return;
-    }
-    canvas.style.display = 'block';
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    canvas.classList.toggle('hidden', !state.fogEnabled);
+    if (!state.fogEnabled) return;
+
+    const w = canvas.width = window.innerWidth;
+    const h = canvas.height = window.innerHeight;
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = 'rgba(10, 14, 23, 0.56)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(6, 11, 24, 0.56)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'destination-out';
+    const radiusPx = useLeaflet && map ? Math.max(42, (map.getZoom() - 11) * 20) : 65;
+
+    for (const pt of state.fogTrail) {
+      const s = latLngToScreen(pt.lat, pt.lng);
+      if (s.x < -120 || s.x > w + 120 || s.y < -120 || s.y > h + 120) continue;
+      const grad = ctx.createRadialGradient(s.x, s.y, radiusPx * 0.35, s.x, s.y, radiusPx);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, radiusPx, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function moveMeTo(lat, lng) {
     state.me.lat = lat;
     state.me.lng = lng;
     state.fogTrail.push({ lat, lng });
-    updateUI();
+    if (state.fogTrail.length > 260) state.fogTrail.shift();
+
+    state.capsules.forEach(cap => {
+      if (!cap.opened && haversineMeters(lat, lng, cap.lat, cap.lng) <= 35) {
+        cap.opened = true;
+        haptic('heavy');
+        showToast(`🔓 Капсула открыта! ${cap.author}: «${cap.text}»`, 5000);
+        addMessage('Система', `🔓 Ты подошёл к точке и открыл капсулу от ${cap.author}: «${cap.text}»`, true);
+      }
+    });
+
+    updateAllUI();
+    pushStateToFirebase();
   }
 
-  function updateUI() {
+  function updateAllUI() {
     renderMapEntities();
+
+    const pct = Math.min(99, 12 + Math.floor(state.fogTrail.length * 0.4));
+    document.getElementById('fogPct').textContent = pct + '%';
+
+    const radarBanner = document.getElementById('radarAlert');
+    const nearRadarFriend = state.friends.find(f => {
+      if (f.privacy === 'ghost') return false;
+      const d = haversineMeters(state.me.lat, state.me.lng, f.lat, f.lng);
+      return d <= 500;
+    });
+
+    if (nearRadarFriend) {
+      const d = haversineMeters(state.me.lat, state.me.lng, nearRadarFriend.lat, nearRadarFriend.lng);
+      document.getElementById('radarAlertText').textContent =
+        `📡 ${nearRadarFriend.name} где-то рядом (~${Math.round(d)} м, ${walkMinutes(d)} мин пешком)`;
+      radarBanner.classList.add('show');
+    } else {
+      radarBanner.classList.remove('show');
+    }
 
     const strip = document.getElementById('friendsStrip');
     strip.innerHTML = state.friends.map(f => {
+      const isGhost = f.privacy === 'ghost';
       const d = haversineMeters(state.me.lat, state.me.lng, f.lat, f.lng);
-      return `<div class="friend-chip ${f.id === state.selectedFriendId ? 'active' : ''}" data-fid="${f.id}">
-        <span>${f.avatar}</span> <span>${f.name} ${formatDist(d)}</span>
-      </div>`;
+      const distLabel = isGhost ? 'Скрыт' : (f.privacy === 'radar' ? `~${Math.round(d)} м` : formatDist(d));
+      const active = f.id === state.selectedFriendId ? 'active' : '';
+      return `
+        <div class="friend-chip ${active}" data-fid="${f.id}">
+          <div class="f-ava">${f.avatar}<span class="f-dot" style="background:${isGhost ? '#64748b' : '#10b981'}"></span></div>
+          <div class="f-info">
+            <div class="f-name">${f.name} <span class="f-dist">${distLabel}</span></div>
+            <div class="f-sub">${isGhost ? '👻 Невидимка' : f.status}</div>
+          </div>
+        </div>
+      `;
     }).join('');
 
-    strip.querySelectorAll('.friend-chip').forEach(chip => {
-      chip.onclick = () => {
-        state.selectedFriendId = chip.dataset.fid;
-        updateUI();
+    strip.querySelectorAll('.friend-chip').forEach(ch => {
+      ch.onclick = () => {
+        state.selectedFriendId = ch.dataset.fid;
+        const f = state.friends.find(x => x.id === state.selectedFriendId);
+        if (f && f.privacy !== 'ghost' && useLeaflet && map) {
+          map.panTo([f.lat, f.lng]);
+        }
+        updateAllUI();
       };
     });
 
-    const chat = document.getElementById('chatBox');
-    chat.innerHTML = state.messages.map(m => `<div class="msg ${m.sys ? 'sys' : ''}"><strong>${m.sender}:</strong> ${m.text}</div>`).join('');
+    const cardMeetup = document.getElementById('cardMeetup');
+    cardMeetup.style.display = state.meetupEnabled ? 'block' : 'none';
+    if (state.meetupEnabled) {
+      const mp = getMeetupPoint();
+      document.getElementById('meetupPlaceName').textContent = mp.name;
+      const all = [state.me, ...state.friends.filter(f => f.privacy !== 'ghost')];
+      document.getElementById('etaPills').innerHTML = all.map(p => {
+        const d = haversineMeters(p.lat, p.lng, mp.lat, mp.lng);
+        const label = p.id === state.me.id ? 'Ты' : p.name;
+        return `<span class="eta-pill">${label}: ${walkMinutes(d)} мин${p.beacon ? ' 🔥' : ''}</span>`;
+      }).join('');
+    }
+
+    const cardTail = document.getElementById('cardTail');
+    cardTail.style.display = state.tailEnabled ? 'block' : 'none';
+    if (state.tailEnabled) {
+      const target = state.friends.find(f => f.id === state.selectedFriendId) || state.friends[0];
+      if (target) {
+        const d = haversineMeters(state.me.lat, state.me.lng, target.lat, target.lng);
+        document.getElementById('tailTargetName').textContent = target.name;
+        document.getElementById('tailEta').textContent = walkMinutes(d);
+        document.getElementById('tailDist').textContent = formatDist(d);
+      }
+    }
+
+    renderChat();
   }
 
-  // Events
+  function nowTime() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function addMessage(sender, text, sys = false) {
+    state.messages.push({ sender, text, time: nowTime(), sys });
+    if (state.messages.length > 40) state.messages.shift();
+    renderChat();
+  }
+
+  function renderChat() {
+    const box = document.getElementById('chatBox');
+    box.innerHTML = state.messages.map(m => {
+      if (m.sys) {
+        return `<div class="msg sys">${m.text} <span class="msg-time" style="float:right;">${m.time}</span></div>`;
+      }
+      return `
+        <div class="msg">
+          <div class="msg-top"><span>${m.sender}</span><span class="msg-time">${m.time}</span></div>
+          <div>${m.text}</div>
+        </div>
+      `;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+
+    const last = state.messages[state.messages.length - 1];
+    if (last) {
+      document.getElementById('miniSender').textContent = last.sys ? '📡' : `💬 ${last.sender}:`;
+      document.getElementById('miniMsgText').textContent = last.text;
+    }
+  }
+
+  function setSheetCollapsed(collapsed) {
+    state.sheetCollapsed = collapsed;
+    const sheet = document.getElementById('bottomSheet');
+    const btn = document.getElementById('btnToggleSheet');
+    const dock = document.getElementById('sideDock');
+
+    sheet.classList.toggle('collapsed', collapsed);
+    btn.textContent = collapsed ? '▲ Чат и панель' : '▾ Свернуть';
+
+    if (collapsed) {
+      dock.style.bottom = 'calc(58px + var(--safe-bottom))';
+    } else {
+      const h = sheet.offsetHeight || 260;
+      dock.style.bottom = (h + 10) + 'px';
+    }
+  }
+
+  document.getElementById('sheetHeader').addEventListener('click', () => {
+    setSheetCollapsed(!state.sheetCollapsed);
+    haptic('light');
+  });
+
+  let touchStartY = 0;
+  const sheetHeader = document.getElementById('sheetHeader');
+  sheetHeader.addEventListener('touchstart', (e) => {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  sheetHeader.addEventListener('touchend', (e) => {
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dy) > 22) {
+      e.stopPropagation();
+      setSheetCollapsed(dy > 0);
+    }
+  });
+
   document.querySelectorAll('.priv-opt').forEach(btn => {
-    btn.onclick = () => {
+    btn.addEventListener('click', () => {
       document.querySelectorAll('.priv-opt').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.me.privacy = btn.dataset.priv;
-      updateUI();
-    };
+      haptic('medium');
+
+      const names = {
+        exact: '📍 Включена точная геопозиция',
+        radar: '📡 Включён Радар ~400м (точный адрес скрыт)',
+        ghost: '👻 Включён режим Невидимки'
+      };
+      showToast(names[state.me.privacy]);
+      updateAllUI();
+      pushStateToFirebase();
+    });
   });
 
   document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
-    btn.onclick = () => {
+    btn.addEventListener('click', () => {
       const tool = btn.dataset.tool;
-      if (tool === 'meetup') state.meetupEnabled = !state.meetupEnabled;
-      if (tool === 'fog') state.fogEnabled = !state.fogEnabled;
-      if (tool === 'tail') state.tailEnabled = !state.tailEnabled;
-      btn.classList.toggle('active', state[tool + 'Enabled']);
-      renderFog();
-      updateUI();
-    };
+      haptic('light');
+
+      if (tool === 'meetup') {
+        state.meetupEnabled = !state.meetupEnabled;
+        btn.classList.toggle('active', state.meetupEnabled);
+        if (state.meetupEnabled && state.sheetCollapsed) setSheetCollapsed(false);
+        updateAllUI();
+      } else if (tool === 'fog') {
+        state.fogEnabled = !state.fogEnabled;
+        btn.classList.toggle('active', state.fogEnabled);
+        renderFog();
+        showToast(state.fogEnabled ? '🌫️ Туман войны включён' : '☀️ Туман войны скрыт');
+      } else if (tool === 'tail') {
+        state.tailEnabled = !state.tailEnabled;
+        btn.classList.toggle('active', state.tailEnabled);
+        if (state.tailEnabled && state.sheetCollapsed) setSheetCollapsed(false);
+        updateAllUI();
+      } else if (tool === 'capsule') {
+        document.getElementById('modalCapsule').classList.add('open');
+      } else if (tool === 'meets') {
+        openAchievementsModal();
+      }
+    });
   });
 
-  document.getElementById('btnCenterMe').onclick = () => {
-    if (map) map.setView([state.me.lat, state.me.lng], 16);
-  };
+  document.getElementById('btnCenterMe').addEventListener('click', () => {
+    haptic('light');
+    if (useLeaflet && map) map.setView([state.me.lat, state.me.lng], 16);
+    else { cam.lat = state.me.lat; cam.lng = state.me.lng; renderMapEntities(); }
+    showToast('🧭 Центрировано на твоей точке');
+  });
 
-  document.getElementById('sheetHeader').onclick = () => {
-    state.sheetCollapsed = !state.sheetCollapsed;
-    document.getElementById('bottomSheet').classList.toggle('collapsed', state.sheetCollapsed);
-  };
+  document.getElementById('btnSimWalk').addEventListener('click', (e) => {
+    state.simWalk = !state.simWalk;
+    e.currentTarget.classList.toggle('active', state.simWalk);
+    haptic('light');
+    showToast(state.simWalk ? '🚶 Авто-ходьба включена' : '⏸️ Авто-ходьба остановлена');
+  });
 
-  document.getElementById('btnToggleSheet').onclick = (e) => {
-    e.stopPropagation();
-    document.getElementById('sheetHeader').click();
-  };
-
-  document.getElementById('btnSend').onclick = () => {
-    const inp = document.getElementById('chatInput');
-    const txt = inp.value.trim();
-    if (txt) {
-      state.messages.push({ sender: state.me.name, text: txt, time: new Date().toLocaleTimeString(), sys: false });
-      inp.value = '';
-      updateUI();
-    }
-  };
-
-  document.getElementById('btnBeacon').onclick = (e) => {
+  document.getElementById('btnBeacon').addEventListener('click', (e) => {
     state.me.beacon = !state.me.beacon;
-    e.target.classList.toggle('lit', state.me.beacon);
-    updateUI();
-  };
-
-  document.querySelectorAll('[data-close]').forEach(btn => {
-    btn.onclick = () => document.getElementById(btn.dataset.close).classList.remove('open');
-  });
-
-  document.getElementById('btnInvite').onclick = () => {
-    const link = location.href.split('?')[0] + '?room=' + roomId;
-    document.getElementById('inviteLinkInput').value = link;
-    document.getElementById('modalInvite').classList.add('open');
-  };
-
-  document.getElementById('btnCopyInvite').onclick = () => {
-    document.getElementById('inviteLinkInput').select();
-    navigator.clipboard.writeText(document.getElementById('inviteLinkInput').value);
-    showToast('📋 Скопировано!');
-  };
-
-  document.getElementById('btnAchievements').onclick = () => {
-    const list = document.getElementById('achievementsList');
-    list.innerHTML = `
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-        <div class="feature-card"><strong>🔥 Пересеклись 3х</strong><br><small>Встречались 3 раза</small></div>
-        <div class="feature-card"><strong>🌙 Ночные</strong><br><small>После 23:00</small></div>
-        <div class="feature-card"><strong>🧭 Первооткрыватели</strong><br><small>Открыли 15% карты</small></div>
-      </div>
-    `;
-    document.getElementById('modalAchievements').classList.add('open');
-  };
-
-  document.getElementById('btnHonk').onclick = () => {
-    state.messages.push({ sender: 'Система', text: '🔔 Сигнал отправлен!', time: new Date().toLocaleTimeString(), sys: true });
-    updateUI();
-    showToast('🔔 Би-бип!');
-  };
-
-  document.querySelectorAll('.st-btn[data-status]').forEach(btn => {
-    btn.onclick = () => {
-      state.me.status = btn.dataset.status;
-      updateUI();
-    };
+    e.currentTarget.classList.toggle('lit', state.me.beacon);
+    e.currentTarget.textContent = state.me.beacon ? '🔥 Маяк горит!' : '🔥 Маяк ожидания';
+    haptic('heavy');
+    if (state.me.beacon) {
+      addMessage('Система', `🔥 ${state.me.name} зажёг Маяк ожидания в Точке схода!`, true);
+    }
+    updateAllUI();
   });
 
   document.querySelectorAll('.cheer-btn').forEach(btn => {
-    btn.onclick = () => {
-      state.messages.push({ sender: state.me.name, text: 'Кинул пин: ' + btn.dataset.pin, time: new Date().toLocaleTimeString(), sys: false });
-      updateUI();
-    };
+    btn.addEventListener('click', () => {
+      const target = state.friends.find(f => f.id === state.selectedFriendId) || state.friends[0];
+      if (!target) return;
+      const lat = (state.me.lat + target.lat) / 2 + (Math.random() - 0.5) * 0.0008;
+      const lng = (state.me.lng + target.lng) / 2 + (Math.random() - 0.5) * 0.0008;
+      state.pins.push({ id: 'p_' + Date.now(), lat, lng, text: btn.dataset.pin });
+      haptic('medium');
+      addMessage(state.me.name, `Кинул пин на карту: ${btn.dataset.pin}`);
+      updateAllUI();
+    });
   });
 
-  // Init
+  document.querySelectorAll('.st-btn[data-status]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.me.status = btn.dataset.status;
+      haptic('light');
+      addMessage(state.me.name, `Обновил статус: ${state.me.status}`);
+      updateAllUI();
+      pushStateToFirebase();
+    });
+  });
+
+  document.getElementById('btnHonk').addEventListener('click', () => {
+    haptic('heavy');
+    playBeep();
+    addMessage('Система', `🔔 ${state.me.name} посигналил всей компании!`, true);
+    showToast('🔔 Би-бип! Сигнал отправлен друзьям');
+  });
+
+  document.getElementById('btnPingRadar').addEventListener('click', () => {
+    haptic('medium');
+    addMessage(state.me.name, '👋 Помахал в Радаре близости!');
+    showToast('👋 Сигнал отправлен!');
+  });
+
+  function playBeep() {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(580, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, ac.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.12, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.22);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + 0.23);
+    } catch (_) {}
+  }
+
+  function sendChatMessage() {
+    const inp = document.getElementById('chatInput');
+    const txt = inp.value.trim();
+    if (!txt) return;
+    inp.value = '';
+    addMessage(state.me.name, txt);
+    pushMessageToFirebase(txt);
+  }
+
+  document.getElementById('btnSend').addEventListener('click', sendChatMessage);
+  document.getElementById('chatInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendChatMessage();
+  });
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(btn.dataset.close).classList.remove('open');
+    });
+  });
+
+  document.getElementById('btnInvite').addEventListener('click', () => {
+    const baseUrl = location.href.split('?')[0];
+    const link = `${baseUrl}?room=${encodeURIComponent(roomId)}`;
+    document.getElementById('inviteLinkInput').value = link;
+    document.getElementById('modalInvite').classList.add('open');
+  });
+
+  document.getElementById('btnCopyInvite').addEventListener('click', () => {
+    const inp = document.getElementById('inviteLinkInput');
+    inp.select();
+    navigator.clipboard?.writeText(inp.value);
+    showToast('📋 Ссылка скопирована!');
+  });
+
+  document.getElementById('btnShareTg').addEventListener('click', () => {
+    const link = document.getElementById('inviteLinkInput').value;
+    const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent('Залетай на живую карту «Рядом» — посмотрим, кто где!')}`;
+    if (tg?.openTelegramLink) tg.openTelegramLink(shareUrl);
+    else window.open(shareUrl, '_blank');
+  });
+
+  document.getElementById('btnSaveCapsule').addEventListener('click', () => {
+    const txt = document.getElementById('capsuleText').value.trim();
+    if (!txt) return showToast('Напиши текст капсулы');
+    state.capsules.push({
+      id: 'cap_' + Date.now(),
+      author: state.me.name,
+      lat: state.me.lat,
+      lng: state.me.lng,
+      text: txt,
+      opened: false
+    });
+    document.getElementById('capsuleText').value = '';
+    document.getElementById('modalCapsule').classList.remove('open');
+    addMessage('Система', `💊 ${state.me.name} заложил капсулу места на карте!`, true);
+    updateAllUI();
+  });
+
+  function openAchievementsModal() {
+    const list = document.getElementById('achievementsList');
+    list.innerHTML = state.meetings.map(m => `
+      <div class="ach-item">
+        <div class="ach-ico">${m.icon}</div>
+        <div>
+          <div class="ach-t">${m.title}</div>
+          <div class="ach-d">${m.desc}</div>
+        </div>
+      </div>
+    `).join('');
+    document.getElementById('modalAchievements').classList.add('open');
+  }
+
+  document.getElementById('btnAchievements').addEventListener('click', openAchievementsModal);
+
+  if ('geolocation' in navigator) {
+    navigator.geolocation.getCurrentPosition((pos) => {
+      const { latitude, longitude } = pos.coords;
+      const dLat = latitude - state.me.lat;
+      const dLng = longitude - state.me.lng;
+      state.me.lat = latitude;
+      state.me.lng = longitude;
+      state.friends.forEach(f => { f.lat += dLat; f.lng += dLng; });
+      state.capsules.forEach(c => { c.lat += dLat; c.lng += dLng; });
+      state.pins.forEach(p => { p.lat += dLat; p.lng += dLng; });
+      state.fogTrail = [{ lat: latitude, lng: longitude }];
+      if (useLeaflet && map) map.setView([latitude, longitude], 15);
+      updateAllUI();
+    }, () => {}, { enableHighAccuracy: true, timeout: 5000 });
+  }
+
+  setInterval(() => {
+    if (!FIREBASE_CONFIG.databaseURL) {
+      state.friends.forEach((f, idx) => {
+        f.angle += (idx === 0 ? 0.18 : -0.14);
+        f.lat += Math.cos(f.angle) * 0.00014;
+        f.lng += Math.sin(f.angle) * 0.00018;
+        state.fogTrail.push({ lat: f.lat, lng: f.lng });
+      });
+      if (state.fogTrail.length > 260) state.fogTrail.splice(0, 2);
+    }
+
+    if (state.simWalk) {
+      moveMeTo(state.me.lat + 0.00016, state.me.lng + 0.00021);
+    } else {
+      updateAllUI();
+    }
+  }, 2400);
+
+  function pushStateToFirebase() {
+    if (!FIREBASE_CONFIG.databaseURL) return;
+    const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, '');
+    fetch(`${base}/rooms/${roomId}/users/${myId}.json`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...state.me, updatedAt: Date.now() })
+    }).catch(() => {});
+  }
+
+  function pushMessageToFirebase(text) {
+    if (!FIREBASE_CONFIG.databaseURL) return;
+    const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, '');
+    fetch(`${base}/rooms/${roomId}/messages.json`, {
+      method: 'POST',
+      body: JSON.stringify({ sender: state.me.name, text, time: nowTime() })
+    }).catch(() => {});
+  }
+
+  if (FIREBASE_CONFIG.databaseURL) {
+    const badge = document.getElementById('netBadge');
+    badge.textContent = 'LIVE';
+    badge.classList.add('live');
+    setInterval(async () => {
+      try {
+        const base = FIREBASE_CONFIG.databaseURL.replace(/\/$/, '');
+        const res = await fetch(`${base}/rooms/${roomId}/users.json`);
+        const data = await res.json();
+        if (data) {
+          state.friends = Object.values(data).filter(u => u && u.id !== myId);
+          updateAllUI();
+        }
+      } catch (_) {}
+    }, 3000);
+  }
+
   initMap();
-  updateUI();
+  updateAllUI();
+  setTimeout(() => setSheetCollapsed(false), 60);
+  window.addEventListener('resize', () => {
+    if (useLeaflet && map) map.invalidateSize();
+    renderFog();
+    setSheetCollapsed(state.sheetCollapsed);
+  });
 })();
 </script>
 </body>
